@@ -8,6 +8,7 @@ import { enGB, registerTranslation } from 'react-native-paper-dates';
 import { useStore } from 'zustand';
 
 import { authStore } from '@/core/di/container';
+import { useAppearanceStore } from '@/core/theme/appearance-store';
 import { darkTheme, lightTheme } from '@/core/theme/theme';
 
 registerTranslation('en-GB', enGB);
@@ -15,16 +16,23 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const status = useStore(authStore, (state) => state.status);
+  const appearanceMode = useAppearanceStore((state) => state.mode);
+  const appearanceLoaded = useAppearanceStore((state) => state.loaded);
   const scheme = useColorScheme();
-  const isDark = scheme === 'dark';
+  const isDark = appearanceMode === 'dark' || (appearanceMode === 'system' && scheme === 'dark');
   const theme = isDark ? darkTheme : lightTheme;
 
   useEffect(() => authStore.getState().start(), []);
   useEffect(() => {
-    if (status !== 'loading') void SplashScreen.hideAsync();
-  }, [status]);
+    void useAppearanceStore.getState().load();
+  }, []);
+  useEffect(() => {
+    if (status !== 'loading' && appearanceLoaded) {
+      void SplashScreen.hideAsync();
+    }
+  }, [status, appearanceLoaded]);
 
-  if (status === 'loading') return null;
+  if (status === 'loading' || !appearanceLoaded) return null;
 
   return (
     <PaperProvider theme={theme}>

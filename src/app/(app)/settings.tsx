@@ -1,54 +1,26 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Button, Text } from 'react-native-paper';
+import Constants from 'expo-constants';
 import { useStore } from 'zustand';
 
 import { authStore, signOut } from '@/core/di/container';
-import { spacing, useAppTheme } from '@/core/theme/theme';
-import { ScreenContainer } from '@/core/ui/screen-container';
+import { useAppearanceStore } from '@/core/theme/appearance-store';
+import { SettingsScreen } from '@/core/ui/settings-screen';
+import { useSnackbarStore } from '@/core/ui/snackbar-store';
 
 export default function SettingsRoute() {
-  const theme = useAppTheme();
   const email = useStore(authStore, (state) => state.user?.email ?? '');
-  const [signingOut, setSigningOut] = useState(false);
-
-  const handleSignOut = async () => {
-    if (signingOut) return;
-    setSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      setSigningOut(false);
-    }
-  };
+  const appearance = useAppearanceStore((state) => state.mode);
+  const setMode = useAppearanceStore((state) => state.setMode);
+  const showSnackbar = useSnackbarStore((state) => state.show);
+  const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 
   return (
-    <ScreenContainer style={styles.container}>
-      <View style={styles.content}>
-        <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-          Signed in as
-        </Text>
-        <Text variant="bodyLarge">{email}</Text>
-        <Button
-          mode="outlined"
-          onPress={() => void handleSignOut()}
-          loading={signingOut}
-          disabled={signingOut}
-        >
-          Sign out
-        </Button>
-      </View>
-    </ScreenContainer>
+    <SettingsScreen
+      email={email}
+      appearance={appearance}
+      appVersion={appVersion}
+      onChangeAppearance={setMode}
+      onSignOut={signOut}
+      onError={showSnackbar}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    paddingTop: spacing.lg,
-  },
-  content: {
-    gap: spacing.lg,
-    borderColor: 'transparent',
-    backgroundColor: 'transparent',
-  },
-});
