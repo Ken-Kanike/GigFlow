@@ -1,52 +1,36 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Button, Text } from 'react-native-paper';
+import { useRouter } from 'expo-router';
 import { useStore } from 'zustand';
 
-import { authStore, signOut } from '@/core/di/container';
-import { spacing, useAppTheme } from '@/core/theme/theme';
-import { ScreenContainer } from '@/core/ui/screen-container';
+import { authStore, tasksStore } from '@/core/di/container';
+import { useSnackbarStore } from '@/core/ui/snackbar-store';
+import { formatLocalDate } from '@/features/tasks/domain/task';
+import { TaskListScreen } from '@/features/tasks/presentation/task-list-screen';
 
 export default function TasksHomeRoute() {
-  const theme = useAppTheme();
-  const email = useStore(authStore, (state) => state.user?.email ?? '');
-  const [signingOut, setSigningOut] = useState(false);
+  const router = useRouter();
+  const userId = useStore(authStore, (state) => state.user?.id);
+  const tasks = useStore(tasksStore, (state) => state.tasks);
+  const status = useStore(tasksStore, (state) => state.status);
+  const filter = useStore(tasksStore, (state) => state.filter);
+  const showSnackbar = useSnackbarStore((state) => state.show);
 
-  const handleSignOut = async () => {
-    if (signingOut) return;
-    setSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      setSigningOut(false);
-    }
-  };
+  const today = formatLocalDate(new Date());
 
   return (
-    <ScreenContainer style={styles.container}>
-      <View style={styles.content}>
-        <Text variant="headlineSmall">My tasks</Text>
-        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-          Signed in as {email}
-        </Text>
-        <Button
-          mode="outlined"
-          onPress={() => void handleSignOut()}
-          loading={signingOut}
-          disabled={signingOut}
-        >
-          Sign out
-        </Button>
-      </View>
-    </ScreenContainer>
+    <TaskListScreen
+      tasks={tasks}
+      status={status}
+      filter={filter}
+      today={today}
+      onChangeFilter={(patch) => tasksStore.getState().setFilter(patch)}
+      onClearFilter={() => tasksStore.getState().clearFilter()}
+      onRetry={() => {
+        if (userId) tasksStore.getState().start(userId);
+      }}
+      onCreateTask={() => router.push('/task/new')}
+      onOpenTask={(taskId) => router.push(`/task/${taskId}`)}
+      onToggleCompleted={(task) => tasksStore.getState().setCompleted(task.id, !task.completed)}
+      onError={showSnackbar}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    justifyContent: 'center',
-  },
-  content: {
-    gap: spacing.md,
-  },
-});
