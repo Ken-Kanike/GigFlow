@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useStore } from 'zustand';
 
 import { tasksStore } from '@/core/di/container';
+import { useIsOffline } from '@/core/network/use-is-offline';
 import { useSnackbarStore } from '@/core/ui/snackbar-store';
 import type { TaskInput } from '@/features/tasks/domain/task';
 import {
@@ -19,6 +20,7 @@ export default function EditTaskRoute() {
   const status = useStore(tasksStore, (state) => state.status);
   const task = useStore(tasksStore, (state) => state.tasks.find((item) => item.id === taskId));
   const showSnackbar = useSnackbarStore((state) => state.show);
+  const isOffline = useIsOffline();
   const [dirty, setDirty] = useState(false);
   const { dialogVisible, allowNextNavigation, keepEditing, discardChanges } =
     useUnsavedChangesGuard(dirty);
@@ -45,6 +47,7 @@ export default function EditTaskRoute() {
     <>
       <EditTaskScreen
         task={task}
+        readOnly={isOffline}
         onUpdate={handleUpdate}
         onToggleCompleted={(completed) => tasksStore.getState().setCompleted(taskId, completed)}
         onDelete={handleDelete}

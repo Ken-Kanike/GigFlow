@@ -1,11 +1,13 @@
 import { Stack, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { IconButton, Snackbar } from 'react-native-paper';
+import { Appbar, IconButton, Snackbar } from 'react-native-paper';
 import { useStore } from 'zustand';
 
 import { authStore, tasksStore } from '@/core/di/container';
+import { useIsOffline } from '@/core/network/use-is-offline';
 import { useAppTheme } from '@/core/theme/theme';
+import { OfflineBanner } from '@/core/ui/offline-banner';
 import { useSnackbarStore } from '@/core/ui/snackbar-store';
 
 export const unstable_settings = {
@@ -18,6 +20,7 @@ export default function AppLayout() {
   const userId = useStore(authStore, (state) => state.user?.id);
   const message = useSnackbarStore((state) => state.message);
   const dismiss = useSnackbarStore((state) => state.dismiss);
+  const isOffline = useIsOffline();
 
   useEffect(() => {
     if (!userId) return;
@@ -28,11 +31,19 @@ export default function AppLayout() {
     <View style={styles.container}>
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: theme.colors.surface },
-          headerTintColor: theme.colors.onSurface,
-          headerTitleStyle: { color: theme.colors.onSurface },
-          headerShadowVisible: false,
           contentStyle: { backgroundColor: theme.colors.background },
+          header: ({ options, back, navigation }) => (
+            <View>
+              <Appbar.Header style={{ backgroundColor: theme.colors.surface }}>
+                {back ? (
+                  <Appbar.BackAction onPress={navigation.goBack} accessibilityLabel="Back" />
+                ) : null}
+                <Appbar.Content title={options.title ?? ''} />
+                {options.headerRight ? options.headerRight({ canGoBack: Boolean(back) }) : null}
+              </Appbar.Header>
+              <OfflineBanner visible={isOffline} />
+            </View>
+          ),
         }}
       >
         <Stack.Screen

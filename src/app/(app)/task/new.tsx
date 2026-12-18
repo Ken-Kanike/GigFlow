@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { tasksStore } from '@/core/di/container';
+import { useIsOffline } from '@/core/network/use-is-offline';
 import { useSnackbarStore } from '@/core/ui/snackbar-store';
 import type { TaskInput } from '@/features/tasks/domain/task';
 import {
@@ -13,6 +14,7 @@ import { TaskForm } from '@/features/tasks/presentation/task-form';
 export default function NewTaskRoute() {
   const router = useRouter();
   const showSnackbar = useSnackbarStore((state) => state.show);
+  const isOffline = useIsOffline();
   const [dirty, setDirty] = useState(false);
   const { dialogVisible, allowNextNavigation, keepEditing, discardChanges } =
     useUnsavedChangesGuard(dirty);
@@ -26,7 +28,7 @@ export default function NewTaskRoute() {
 
   return (
     <>
-      <TaskForm onSubmit={handleCreate} onDirtyChange={setDirty} />
+      <TaskForm onSubmit={handleCreate} onDirtyChange={setDirty} disabled={isOffline} />
       <DiscardChangesDialog
         visible={dialogVisible}
         onKeepEditing={keepEditing}
