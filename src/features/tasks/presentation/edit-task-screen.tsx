@@ -89,7 +89,9 @@ export function EditTaskScreen({
         extraContent={
           <View style={styles.extraSection}>
             <View style={styles.switchRow}>
-              <Text variant="bodyLarge">Completed</Text>
+              <Text variant="bodyLarge" style={styles.switchLabel}>
+                Completed
+              </Text>
               <Switch
                 value={task.completed}
                 onValueChange={(value) => void handleToggle(value)}
@@ -156,7 +158,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.md,
     minHeight: layout.minTouchTarget,
+  },
+  switchLabel: {
+    flex: 1,
   },
   buttonContent: {
     minHeight: layout.minTouchTarget,
