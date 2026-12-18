@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { layout, useAppTheme } from '@/core/theme/theme';
+import { layout } from '@/core/theme/theme';
 
 interface ScreenContainerProps {
   children: ReactNode;
@@ -9,10 +9,8 @@ interface ScreenContainerProps {
 }
 
 export function ScreenContainer({ children, style }: ScreenContainerProps) {
-  const theme = useAppTheme();
-
   return (
-    <View style={[styles.outer, { backgroundColor: theme.colors.background }]}>
+    <View style={styles.outer}>
       <View style={[styles.inner, style]}>{children}</View>
     </View>
   );

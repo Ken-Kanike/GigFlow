@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -19,20 +20,28 @@ export default function RootLayout() {
   const appearanceMode = useAppearanceStore((state) => state.mode);
   const appearanceLoaded = useAppearanceStore((state) => state.loaded);
   const scheme = useColorScheme();
+  const [fontsLoaded, fontError] = useFonts({
+    Poppins_400Regular: require('../../assets/fonts/Poppins-Regular.ttf'),
+    Poppins_500Medium: require('../../assets/fonts/Poppins-Medium.ttf'),
+    Poppins_600SemiBold: require('../../assets/fonts/Poppins-SemiBold.ttf'),
+    Poppins_700Bold: require('../../assets/fonts/Poppins-Bold.ttf'),
+  });
+
   const isDark = appearanceMode === 'dark' || (appearanceMode === 'system' && scheme === 'dark');
   const theme = isDark ? darkTheme : lightTheme;
+  const fontsReady = fontsLoaded || Boolean(fontError);
 
   useEffect(() => authStore.getState().start(), []);
   useEffect(() => {
     void useAppearanceStore.getState().load();
   }, []);
   useEffect(() => {
-    if (status !== 'loading' && appearanceLoaded) {
+    if (status !== 'loading' && appearanceLoaded && fontsReady) {
       void SplashScreen.hideAsync();
     }
-  }, [status, appearanceLoaded]);
+  }, [status, appearanceLoaded, fontsReady]);
 
-  if (status === 'loading' || !appearanceLoaded) return null;
+  if (status === 'loading' || !appearanceLoaded || !fontsReady) return null;
 
   return (
     <PaperProvider theme={theme}>

@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import { Button, HelperText, Text, TextInput, type TextInputProps } from 'react-native-paper';
 
 import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
+import { BrandMark, GlassBackground, GlassCard, GradientButton } from '@/core/ui/glass-background';
 
 interface AuthScreenShellProps {
   title: string;
@@ -28,58 +29,64 @@ export function AuthScreenShell({
   const theme = useAppTheme();
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: theme.colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.container}>
-          <View style={styles.header}>
-            <Text variant="displaySmall" style={{ color: theme.colors.primary }}>
-              GigFlow
-            </Text>
-            <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
-              Plan your gigs. Finish on time.
-            </Text>
-            <Text variant="titleLarge" style={styles.screenTitle}>
-              {title}
-            </Text>
+    <GlassBackground>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.container}>
+            <View style={styles.brandBlock}>
+              <BrandMark size={84} />
+              <Text variant="displaySmall" style={styles.brandTitle}>
+                GigFlow
+              </Text>
+              <Text
+                variant="bodyLarge"
+                style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
+              >
+                Plan your gigs. Finish on time.
+              </Text>
+            </View>
+
+            <GlassCard featured style={styles.card}>
+              <Text variant="titleLarge">{title}</Text>
+
+              <View style={styles.fields}>{children}</View>
+
+              {submitError ? (
+                <Text
+                  variant="bodyMedium"
+                  accessibilityRole="alert"
+                  style={{ color: theme.colors.error }}
+                >
+                  {submitError}
+                </Text>
+              ) : null}
+
+              <GradientButton
+                label={submitLabel}
+                onPress={onSubmit}
+                loading={submitting}
+                disabled={submitting}
+              />
+
+              <Button
+                mode="text"
+                onPress={onSwitch}
+                disabled={submitting}
+                contentStyle={styles.buttonContent}
+              >
+                {switchLabel}
+              </Button>
+            </GlassCard>
           </View>
-
-          <View style={styles.fields}>{children}</View>
-
-          {submitError ? (
-            <Text
-              variant="bodyMedium"
-              accessibilityRole="alert"
-              style={[styles.submitError, { color: theme.colors.error }]}
-            >
-              {submitError}
-            </Text>
-          ) : null}
-
-          <Button
-            mode="contained"
-            onPress={onSubmit}
-            loading={submitting}
-            disabled={submitting}
-            contentStyle={styles.buttonContent}
-            style={styles.submitButton}
-          >
-            {submitLabel}
-          </Button>
-
-          <Button
-            mode="text"
-            onPress={onSwitch}
-            disabled={submitting}
-            contentStyle={styles.buttonContent}
-          >
-            {switchLabel}
-          </Button>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </GlassBackground>
   );
 }
 
@@ -101,6 +108,7 @@ export function AuthTextField({
   label,
   ...props
 }: AuthTextFieldProps) {
+  const theme = useAppTheme();
   const [hidden, setHidden] = useState(true);
   const resolvedLabel = accessibilityLabel ?? (typeof label === 'string' ? label : undefined);
 
@@ -115,7 +123,10 @@ export function AuthTextField({
         label={label}
         accessibilityLabel={resolvedLabel}
         mode="outlined"
+        outlineColor={theme.glass.border}
+        activeOutlineColor={theme.colors.primary}
         outlineStyle={{ borderRadius: radius.input }}
+        style={{ backgroundColor: theme.glass.inputBg }}
         error={Boolean(errorMessage)}
         secureTextEntry={isPassword && hidden}
         right={
@@ -152,24 +163,25 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     maxWidth: layout.maxWidth,
+    gap: spacing.xl,
+  },
+  brandBlock: {
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  brandTitle: {
+    textAlign: 'center',
+    marginTop: spacing.xs,
+  },
+  subtitle: {
+    textAlign: 'center',
+  },
+  card: {
+    padding: spacing.xl,
     gap: spacing.md,
-  },
-  header: {
-    gap: spacing.xs,
-    marginBottom: spacing.sm,
-  },
-  screenTitle: {
-    marginTop: spacing.md,
   },
   fields: {
     gap: spacing.md,
-  },
-  submitError: {
-    marginTop: spacing.xs,
-  },
-  submitButton: {
-    borderRadius: radius.input,
-    marginTop: spacing.xs,
   },
   buttonContent: {
     minHeight: layout.minTouchTarget,

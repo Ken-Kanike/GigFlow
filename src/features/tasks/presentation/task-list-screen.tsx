@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
-import { FAB, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 
 import { toAppError } from '@/core/errors/app-error';
-import { spacing, useAppTheme } from '@/core/theme/theme';
+import { radius, spacing, useAppTheme } from '@/core/theme/theme';
+import { GlassCard, GradientButton } from '@/core/ui/glass-background';
 import { ScreenContainer } from '@/core/ui/screen-container';
 
 import {
@@ -53,7 +54,9 @@ export function TaskListScreen({
 
   const visibleTasks = selectVisibleTasks(tasks, filter);
   const sections = groupByDueDate(visibleTasks, today);
-  const summaryText = formatTaskSummary(summarize(tasks, today));
+  const summary = summarize(tasks, today);
+  const summaryText = formatTaskSummary(summary);
+  const progressRatio = summary.total > 0 ? summary.completed / summary.total : 0;
 
   const handleToggle = async (task: Task) => {
     if (readOnly || busyIds[task.id]) return;
@@ -98,9 +101,42 @@ export function TaskListScreen({
           contentContainerStyle={styles.listContent}
           ListHeaderComponent={
             <View style={styles.header}>
-              <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                {summaryText}
-              </Text>
+              <GlassCard featured style={styles.heroCard}>
+                <View style={styles.heroTop}>
+                  <View style={styles.heroText}>
+                    <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                      Today&apos;s gig progress
+                    </Text>
+                    <Text variant="titleLarge">{summaryText}</Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.countPill,
+                      {
+                        backgroundColor: theme.colors.primaryContainer,
+                        borderColor: theme.glass.borderStrong,
+                      },
+                    ]}
+                  >
+                    <Text variant="labelMedium" style={{ color: theme.colors.onPrimaryContainer }}>
+                      {summary.completed}/{summary.total} done
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={[styles.progressTrack, { backgroundColor: theme.glass.border }]}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      {
+                        width: `${Math.round(progressRatio * 100)}%`,
+                        backgroundColor: theme.colors.primary,
+                      },
+                    ]}
+                  />
+                </View>
+              </GlassCard>
+
               <TaskFilterBar filter={filter} onChangeFilter={onChangeFilter} />
             </View>
           }
@@ -134,7 +170,7 @@ export function TaskListScreen({
         />
       )}
 
-      <FAB
+      <GradientButton
         icon="plus"
         label="New task"
         onPress={onCreateTask}
@@ -151,8 +187,38 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: spacing.md,
-    paddingTop: spacing.md,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
+  },
+  heroCard: {
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  heroTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  heroText: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  countPill: {
+    borderRadius: radius.badge,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  progressTrack: {
+    height: 8,
+    borderRadius: radius.badge,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: radius.badge,
   },
   listContent: {
     flexGrow: 1,

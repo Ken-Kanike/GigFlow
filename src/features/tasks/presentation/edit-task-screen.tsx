@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Dialog, Portal, Switch, Text } from 'react-native-paper';
 
 import { toAppError } from '@/core/errors/app-error';
-import { layout, spacing, useAppTheme } from '@/core/theme/theme';
+import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
+import { GlassCard, GradientButton } from '@/core/ui/glass-background';
 import { ScreenContainer } from '@/core/ui/screen-container';
 
 import type { Task, TaskInput } from '../domain/task';
@@ -38,12 +39,12 @@ export function EditTaskScreen({
   if (!task) {
     return (
       <ScreenContainer style={styles.missingContainer}>
-        <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
-          This task is no longer available.
-        </Text>
-        <Button mode="contained" onPress={onBackToTasks} contentStyle={styles.buttonContent}>
-          Back to tasks
-        </Button>
+        <GlassCard featured style={styles.missingCard}>
+          <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
+            This task is no longer available.
+          </Text>
+          <GradientButton label="Back to tasks" onPress={onBackToTasks} />
+        </GlassCard>
       </ScreenContainer>
     );
   }
@@ -88,12 +89,21 @@ export function EditTaskScreen({
         disabled={readOnly || deleting}
         extraContent={
           <View style={styles.extraSection}>
-            <View style={styles.switchRow}>
+            <View
+              style={[
+                styles.switchRow,
+                {
+                  backgroundColor: theme.glass.inputBg,
+                  borderColor: theme.glass.border,
+                },
+              ]}
+            >
               <Text variant="bodyLarge" style={styles.switchLabel}>
                 Completed
               </Text>
               <Switch
                 value={task.completed}
+                color={theme.colors.primary}
                 onValueChange={(value) => void handleToggle(value)}
                 disabled={readOnly || toggling || deleting}
                 accessibilityLabel={`Mark ${task.title} as ${task.completed ? 'incomplete' : 'done'}`}
@@ -147,7 +157,10 @@ const styles = StyleSheet.create({
   },
   missingContainer: {
     justifyContent: 'center',
+  },
+  missingCard: {
     alignItems: 'center',
+    padding: spacing.xl,
     gap: spacing.md,
   },
   extraSection: {
@@ -160,6 +173,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
     minHeight: layout.minTouchTarget,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.input,
+    borderWidth: 1,
   },
   switchLabel: {
     flex: 1,

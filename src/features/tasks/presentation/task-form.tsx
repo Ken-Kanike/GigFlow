@@ -2,12 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, HelperText, SegmentedButtons, Text, TextInput } from 'react-native-paper';
+import { HelperText, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 import { DatePickerInput } from 'react-native-paper-dates';
 import { z } from 'zod';
 
 import { toAppError } from '@/core/errors/app-error';
 import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
+import { GlassCard, GradientButton } from '@/core/ui/glass-background';
 
 import { formatLocalDate, PRIORITIES, type Priority, type TaskInput } from '../domain/task';
 
@@ -76,139 +77,145 @@ export function TaskForm({
 
   return (
     <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: theme.colors.background }]}
+      style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.container}>
-          <Controller
-            control={control}
-            name="title"
-            render={({ field, fieldState }) => (
-              <View>
-                <TextInput
-                  mode="outlined"
-                  outlineStyle={{ borderRadius: radius.input }}
-                  label="Title"
-                  accessibilityLabel="Title"
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  error={fieldState.invalid}
-                  maxLength={100}
-                  editable={!formDisabled}
-                  returnKeyType="next"
-                />
-                {fieldState.invalid ? (
-                  <HelperText type="error" visible padding="none">
-                    {fieldState.error?.message}
-                  </HelperText>
-                ) : null}
-              </View>
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="description"
-            render={({ field, fieldState }) => (
-              <View>
-                <TextInput
-                  mode="outlined"
-                  outlineStyle={{ borderRadius: radius.input }}
-                  label="Description (optional)"
-                  accessibilityLabel="Description"
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  error={fieldState.invalid}
-                  multiline
-                  numberOfLines={4}
-                  maxLength={1000}
-                  editable={!formDisabled}
-                  style={styles.multilineInput}
-                />
-                {fieldState.invalid ? (
-                  <HelperText type="error" visible padding="none">
-                    {fieldState.error?.message}
-                  </HelperText>
-                ) : null}
-              </View>
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="dueDate"
-            render={({ field, fieldState }) => (
-              <View>
-                <DatePickerInput
-                  locale="en-GB"
-                  label="Due date"
-                  inputMode="start"
-                  mode="outlined"
-                  outlineStyle={{ borderRadius: radius.input }}
-                  value={field.value ? new Date(`${field.value}T00:00:00`) : undefined}
-                  onChange={(date) =>
-                    field.onChange(
-                      date && !Number.isNaN(date.getTime()) ? formatLocalDate(date) : '',
-                    )
-                  }
-                  hasError={fieldState.invalid}
-                  disabled={formDisabled}
-                />
-                {fieldState.invalid ? (
-                  <HelperText type="error" visible padding="none">
-                    {fieldState.error?.message}
-                  </HelperText>
-                ) : null}
-              </View>
-            )}
-          />
-
-          <View style={styles.priorityGroup}>
-            <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
-              Priority
-            </Text>
+          <GlassCard featured style={styles.card}>
             <Controller
               control={control}
-              name="priority"
-              render={({ field }) => (
-                <SegmentedButtons
-                  value={field.value}
-                  onValueChange={(value) => field.onChange(value)}
-                  buttons={PRIORITIES.map((value) => ({
-                    value,
-                    label: PRIORITY_LABELS[value],
-                    disabled: formDisabled,
-                  }))}
-                />
+              name="title"
+              render={({ field, fieldState }) => (
+                <View>
+                  <TextInput
+                    mode="outlined"
+                    outlineColor={theme.glass.border}
+                    activeOutlineColor={theme.colors.primary}
+                    outlineStyle={{ borderRadius: radius.input }}
+                    style={{ backgroundColor: theme.glass.inputBg }}
+                    label="Title"
+                    accessibilityLabel="Title"
+                    value={field.value}
+                    onChangeText={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.invalid}
+                    maxLength={100}
+                    editable={!formDisabled}
+                    returnKeyType="next"
+                  />
+                  {fieldState.invalid ? (
+                    <HelperText type="error" visible padding="none">
+                      {fieldState.error?.message}
+                    </HelperText>
+                  ) : null}
+                </View>
               )}
             />
-          </View>
 
-          {extraContent}
+            <Controller
+              control={control}
+              name="description"
+              render={({ field, fieldState }) => (
+                <View>
+                  <TextInput
+                    mode="outlined"
+                    outlineColor={theme.glass.border}
+                    activeOutlineColor={theme.colors.primary}
+                    outlineStyle={{ borderRadius: radius.input }}
+                    label="Description (optional)"
+                    accessibilityLabel="Description"
+                    value={field.value}
+                    onChangeText={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.invalid}
+                    multiline
+                    numberOfLines={4}
+                    maxLength={1000}
+                    editable={!formDisabled}
+                    style={[styles.multilineInput, { backgroundColor: theme.glass.inputBg }]}
+                  />
+                  {fieldState.invalid ? (
+                    <HelperText type="error" visible padding="none">
+                      {fieldState.error?.message}
+                    </HelperText>
+                  ) : null}
+                </View>
+              )}
+            />
 
-          {submitError ? (
-            <Text
-              variant="bodyMedium"
-              accessibilityRole="alert"
-              style={{ color: theme.colors.error }}
-            >
-              {submitError}
-            </Text>
-          ) : null}
+            <Controller
+              control={control}
+              name="dueDate"
+              render={({ field, fieldState }) => (
+                <View>
+                  <DatePickerInput
+                    locale="en-GB"
+                    label="Due date"
+                    inputMode="start"
+                    mode="outlined"
+                    outlineColor={theme.glass.border}
+                    activeOutlineColor={theme.colors.primary}
+                    outlineStyle={{ borderRadius: radius.input }}
+                    style={{ backgroundColor: theme.glass.inputBg }}
+                    value={field.value ? new Date(`${field.value}T00:00:00`) : undefined}
+                    onChange={(date) =>
+                      field.onChange(
+                        date && !Number.isNaN(date.getTime()) ? formatLocalDate(date) : '',
+                      )
+                    }
+                    hasError={fieldState.invalid}
+                    disabled={formDisabled}
+                  />
+                  {fieldState.invalid ? (
+                    <HelperText type="error" visible padding="none">
+                      {fieldState.error?.message}
+                    </HelperText>
+                  ) : null}
+                </View>
+              )}
+            />
 
-          <Button
-            mode="contained"
-            onPress={() => void handleSubmit(handleFormSubmit)()}
-            loading={isSubmitting}
-            disabled={formDisabled}
-            contentStyle={styles.buttonContent}
-            style={styles.submitButton}
-          >
-            Save task
-          </Button>
+            <View style={styles.priorityGroup}>
+              <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
+                Priority
+              </Text>
+              <Controller
+                control={control}
+                name="priority"
+                render={({ field }) => (
+                  <SegmentedButtons
+                    value={field.value}
+                    onValueChange={(value) => field.onChange(value)}
+                    buttons={PRIORITIES.map((value) => ({
+                      value,
+                      label: PRIORITY_LABELS[value],
+                      disabled: formDisabled,
+                    }))}
+                  />
+                )}
+              />
+            </View>
+
+            {extraContent}
+
+            {submitError ? (
+              <Text
+                variant="bodyMedium"
+                accessibilityRole="alert"
+                style={{ color: theme.colors.error }}
+              >
+                {submitError}
+              </Text>
+            ) : null}
+
+            <GradientButton
+              label="Save task"
+              onPress={() => void handleSubmit(handleFormSubmit)()}
+              loading={isSubmitting}
+              disabled={formDisabled}
+            />
+          </GlassCard>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -228,6 +235,9 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     maxWidth: layout.maxWidth,
+  },
+  card: {
+    padding: spacing.lg,
     gap: spacing.md,
   },
   multilineInput: {
@@ -235,12 +245,5 @@ const styles = StyleSheet.create({
   },
   priorityGroup: {
     gap: spacing.sm,
-  },
-  submitButton: {
-    borderRadius: radius.input,
-    marginTop: spacing.xs,
-  },
-  buttonContent: {
-    minHeight: layout.minTouchTarget,
   },
 });

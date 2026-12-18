@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Checkbox, Surface, Text } from 'react-native-paper';
+import { Checkbox, Text } from 'react-native-paper';
 
 import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
+import { GlassCard } from '@/core/ui/glass-background';
 
 import { formatDueDate, isOverdue, type Priority, type Task } from '../domain/task';
 
@@ -35,98 +36,82 @@ export function TaskCard({
     : `Mark ${task.title} as done`;
 
   return (
-    <Surface
-      elevation={task.completed ? 0 : 1}
-      style={[
-        styles.card,
-        {
-          backgroundColor: task.completed ? theme.colors.surfaceVariant : theme.colors.surface,
-          borderColor: theme.colors.outlineVariant,
-        },
-      ]}
-    >
-      <View style={styles.innerClip}>
-        <View style={styles.row}>
-          <View style={styles.checkboxWrapper}>
-            <Checkbox
-              status={task.completed ? 'checked' : 'unchecked'}
-              onPress={onToggleCompleted}
-              disabled={disabled}
-            />
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: task.completed, disabled }}
-              accessibilityLabel={checkboxLabel}
-              onPress={onToggleCompleted}
-              disabled={disabled}
-              style={StyleSheet.absoluteFill}
-            />
-          </View>
-
+    <GlassCard muted={task.completed}>
+      <View style={styles.row}>
+        <View style={styles.checkboxWrapper}>
+          <Checkbox
+            status={task.completed ? 'checked' : 'unchecked'}
+            color={theme.colors.primary}
+            uncheckedColor={theme.colors.primary}
+            onPress={onToggleCompleted}
+            disabled={disabled}
+          />
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={task.title}
-            onPress={onPress}
-            style={({ pressed }) => [styles.body, pressed && styles.pressed]}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: task.completed, disabled }}
+            accessibilityLabel={checkboxLabel}
+            onPress={onToggleCompleted}
+            disabled={disabled}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={task.title}
+          onPress={onPress}
+          style={({ pressed }) => [styles.body, pressed && styles.pressed]}
+        >
+          <Text
+            variant="titleMedium"
+            numberOfLines={2}
+            style={[
+              task.completed && {
+                textDecorationLine: 'line-through',
+                color: theme.colors.onSurfaceVariant,
+              },
+            ]}
           >
+            {task.title}
+          </Text>
+
+          {hasDescription ? (
             <Text
-              variant="titleMedium"
-              numberOfLines={2}
-              style={[
-                task.completed && {
-                  textDecorationLine: 'line-through',
-                  color: theme.colors.onSurfaceVariant,
-                },
-              ]}
+              variant="bodyMedium"
+              numberOfLines={1}
+              style={{ color: theme.colors.onSurfaceVariant }}
             >
-              {task.title}
+              {task.description}
+            </Text>
+          ) : null}
+
+          <View style={styles.metaRow}>
+            <Text
+              variant="bodySmall"
+              style={{
+                color: overdue ? theme.colors.error : theme.colors.onSurfaceVariant,
+              }}
+            >
+              {overdue ? `${formatDueDate(task.dueDate)} · Overdue` : formatDueDate(task.dueDate)}
             </Text>
 
-            {hasDescription ? (
-              <Text
-                variant="bodyMedium"
-                numberOfLines={1}
-                style={{ color: theme.colors.onSurfaceVariant }}
-              >
-                {task.description}
+            <View style={[styles.priorityPill, { backgroundColor: priorityStyle.container }]}>
+              <Text variant="labelSmall" style={{ color: priorityStyle.text }}>
+                {PRIORITY_LABELS[task.priority]}
               </Text>
-            ) : null}
-
-            <View style={styles.metaRow}>
-              <Text
-                variant="bodySmall"
-                style={{
-                  color: overdue ? theme.colors.error : theme.colors.onSurfaceVariant,
-                }}
-              >
-                {overdue ? `${formatDueDate(task.dueDate)} · Overdue` : formatDueDate(task.dueDate)}
-              </Text>
-
-              <View style={[styles.priorityPill, { backgroundColor: priorityStyle.container }]}>
-                <Text variant="labelSmall" style={{ color: priorityStyle.text }}>
-                  {PRIORITY_LABELS[task.priority]}
-                </Text>
-              </View>
             </View>
-          </Pressable>
-        </View>
+          </View>
+        </Pressable>
       </View>
-    </Surface>
+    </GlassCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: radius.card,
-    borderWidth: 1,
-  },
-  innerClip: {
-    borderRadius: radius.card,
-    overflow: 'hidden',
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingLeft: spacing.xs,
     paddingRight: spacing.md,
   },
   checkboxWrapper: {
@@ -151,7 +136,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   priorityPill: {
-    borderRadius: radius.card,
+    borderRadius: radius.badge,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },

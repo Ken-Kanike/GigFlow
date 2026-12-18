@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Divider, SegmentedButtons, Text } from 'react-native-paper';
+import { Button, Icon, SegmentedButtons, Text } from 'react-native-paper';
 
 import { toAppError } from '@/core/errors/app-error';
 import { APPEARANCE_MODES, type AppearanceMode } from '@/core/theme/appearance-store';
 import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
+import { GlassCard } from '@/core/ui/glass-background';
 
 const APPEARANCE_LABELS: Record<AppearanceMode, string> = {
   system: 'System',
@@ -45,21 +46,31 @@ export function SettingsScreen({
   };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.colors.background }}
-      contentContainerStyle={styles.scrollContent}
-    >
+    <ScrollView contentContainerStyle={styles.scrollContent}>
       <View style={styles.container}>
-        <View style={styles.section}>
+        <GlassCard featured style={styles.card}>
           <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
             Account
           </Text>
-          <Text variant="bodyLarge">{email}</Text>
-        </View>
+          <View style={styles.accountRow}>
+            <View
+              style={[
+                styles.avatarCircle,
+                {
+                  backgroundColor: theme.colors.primaryContainer,
+                  borderColor: theme.glass.borderStrong,
+                },
+              ]}
+            >
+              <Icon source="account-outline" size={22} color={theme.colors.primary} />
+            </View>
+            <Text variant="bodyLarge" style={styles.emailText}>
+              {email}
+            </Text>
+          </View>
+        </GlassCard>
 
-        <Divider />
-
-        <View style={styles.section}>
+        <GlassCard style={styles.card}>
           <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
             Appearance
           </Text>
@@ -71,20 +82,20 @@ export function SettingsScreen({
               label: APPEARANCE_LABELS[mode],
             }))}
           />
-        </View>
+        </GlassCard>
 
-        <Divider />
-
-        <Button
-          mode="outlined"
-          onPress={() => void handleSignOut()}
-          loading={signingOut}
-          disabled={signingOut}
-          contentStyle={styles.buttonContent}
-          style={styles.signOutButton}
-        >
-          Sign out
-        </Button>
+        <GlassCard style={styles.signOutCard}>
+          <Button
+            mode="text"
+            onPress={() => void handleSignOut()}
+            loading={signingOut}
+            disabled={signingOut}
+            contentStyle={styles.buttonContent}
+            style={styles.signOutButton}
+          >
+            Sign out
+          </Button>
+        </GlassCard>
 
         <Text
           variant="bodySmall"
@@ -109,8 +120,28 @@ const styles = StyleSheet.create({
     maxWidth: layout.maxWidth,
     gap: spacing.lg,
   },
-  section: {
-    gap: spacing.sm,
+  card: {
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  avatarCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emailText: {
+    flex: 1,
+  },
+  signOutCard: {
+    padding: spacing.xs,
   },
   buttonContent: {
     minHeight: layout.minTouchTarget,
@@ -120,6 +151,6 @@ const styles = StyleSheet.create({
   },
   version: {
     textAlign: 'center',
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
   },
 });
