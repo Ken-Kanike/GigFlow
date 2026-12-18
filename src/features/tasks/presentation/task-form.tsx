@@ -80,21 +80,29 @@ export function TaskForm({
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.container}>
           <GlassCard featured style={styles.card}>
             <Controller
               control={control}
               name="title"
               render={({ field, fieldState }) => (
-                <View>
+                <View style={styles.fieldGroup}>
+                  <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                    Title
+                  </Text>
                   <TextInput
                     mode="outlined"
                     outlineColor={theme.glass.border}
                     activeOutlineColor={theme.colors.primary}
                     outlineStyle={{ borderRadius: radius.input }}
                     style={{ backgroundColor: theme.glass.inputBg }}
-                    label="Title"
+                    placeholder="Enter task title"
+                    placeholderTextColor={theme.colors.onSurfaceVariant}
                     accessibilityLabel="Title"
                     value={field.value}
                     onChangeText={field.onChange}
@@ -117,13 +125,17 @@ export function TaskForm({
               control={control}
               name="description"
               render={({ field, fieldState }) => (
-                <View>
+                <View style={styles.fieldGroup}>
+                  <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                    Description (optional)
+                  </Text>
                   <TextInput
                     mode="outlined"
                     outlineColor={theme.glass.border}
                     activeOutlineColor={theme.colors.primary}
                     outlineStyle={{ borderRadius: radius.input }}
-                    label="Description (optional)"
+                    placeholder="Notes, gate code, or delivery details"
+                    placeholderTextColor={theme.colors.onSurfaceVariant}
                     accessibilityLabel="Description"
                     value={field.value}
                     onChangeText={field.onChange}
@@ -148,10 +160,12 @@ export function TaskForm({
               control={control}
               name="dueDate"
               render={({ field, fieldState }) => (
-                <View>
+                <View style={styles.fieldGroup}>
+                  <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                    Due date
+                  </Text>
                   <DatePickerInput
                     locale="en-GB"
-                    label="Due date"
                     inputMode="start"
                     mode="outlined"
                     outlineColor={theme.glass.border}
@@ -239,6 +253,9 @@ const styles = StyleSheet.create({
   card: {
     padding: spacing.lg,
     gap: spacing.md,
+  },
+  fieldGroup: {
+    gap: spacing.xs,
   },
   multilineInput: {
     minHeight: 104,

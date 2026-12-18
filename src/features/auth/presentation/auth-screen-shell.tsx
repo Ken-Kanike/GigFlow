@@ -37,6 +37,7 @@ export function AuthScreenShell({
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           <View style={styles.container}>
             <View style={styles.brandBlock}>
@@ -113,14 +114,20 @@ export function AuthTextField({
   const resolvedLabel = accessibilityLabel ?? (typeof label === 'string' ? label : undefined);
 
   return (
-    <View>
+    <View style={styles.fieldWrapper}>
+      {typeof label === 'string' ? (
+        <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+          {label}
+        </Text>
+      ) : null}
       <TextInput
         ref={(node: AuthFieldHandle | null) => {
           if (inputRef) {
             inputRef.current = node;
           }
         }}
-        label={label}
+        placeholder={typeof label === 'string' ? label : undefined}
+        placeholderTextColor={theme.colors.onSurfaceVariant}
         accessibilityLabel={resolvedLabel}
         mode="outlined"
         outlineColor={theme.glass.border}
@@ -182,6 +189,9 @@ const styles = StyleSheet.create({
   },
   fields: {
     gap: spacing.md,
+  },
+  fieldWrapper: {
+    gap: spacing.xs,
   },
   buttonContent: {
     minHeight: layout.minTouchTarget,

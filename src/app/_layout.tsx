@@ -1,9 +1,9 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import { enGB, registerTranslation } from 'react-native-paper-dates';
 import { useStore } from 'zustand';
@@ -30,11 +30,27 @@ export default function RootLayout() {
   const isDark = appearanceMode === 'dark' || (appearanceMode === 'system' && scheme === 'dark');
   const theme = isDark ? darkTheme : lightTheme;
   const fontsReady = fontsLoaded || Boolean(fontError);
+  const navTheme = {
+    ...(isDark ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(isDark ? DarkTheme.colors : DefaultTheme.colors),
+      primary: theme.colors.primary,
+      background: 'transparent',
+      card: 'transparent',
+      text: theme.colors.onSurface,
+      border: 'transparent',
+    },
+  };
 
   useEffect(() => authStore.getState().start(), []);
   useEffect(() => {
     void useAppearanceStore.getState().load();
   }, []);
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    }
+  }, [isDark]);
   useEffect(() => {
     if (status !== 'loading' && appearanceLoaded && fontsReady) {
       void SplashScreen.hideAsync();
@@ -45,20 +61,22 @@ export default function RootLayout() {
 
   return (
     <PaperProvider theme={theme}>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.colors.background },
-        }}
-      >
-        <Stack.Protected guard={status === 'signedIn'}>
-          <Stack.Screen name="(app)" />
-        </Stack.Protected>
-        <Stack.Protected guard={status === 'signedOut'}>
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
-      </Stack>
+      <ThemeProvider value={navTheme}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        >
+          <Stack.Protected guard={status === 'signedIn'}>
+            <Stack.Screen name="(app)" />
+          </Stack.Protected>
+          <Stack.Protected guard={status === 'signedOut'}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+        </Stack>
+      </ThemeProvider>
     </PaperProvider>
   );
 }

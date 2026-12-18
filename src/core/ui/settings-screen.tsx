@@ -46,7 +46,7 @@ export function SettingsScreen({
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.scrollContent}>
+    <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
       <View style={styles.container}>
         <GlassCard featured style={styles.card}>
           <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
