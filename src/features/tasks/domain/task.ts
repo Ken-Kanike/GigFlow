@@ -9,9 +9,13 @@ export interface Task {
   dueDate: string;
   priority: Priority;
   completed: boolean;
+  /** Local 24-hour time as HH:MM. Null means any time that day. */
+  startTime: string | null;
+  /** Only set together with a start time, and always later than it. */
+  endTime: string | null;
 }
 
-export type TaskInput = Pick<Task, 'title' | 'description' | 'dueDate' | 'priority'>;
+export type TaskInput = Omit<Task, 'id' | 'completed'>;
 
 export interface TaskFilter {
   priority: Priority | 'all';
@@ -34,6 +38,22 @@ export interface TaskSummary {
   dueToday: number;
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
 
 export function formatLocalDate(date: Date): string {
@@ -43,10 +63,16 @@ export function formatLocalDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function formatDueDate(dueDate: string): string {
-  const parts = dueDate.split('-');
-  if (parts.length !== 3) return dueDate;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+export function formatTime(time: string): string {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number);
+  const suffix = hours < 12 ? 'AM' : 'PM';
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${suffix}`;
+}
+
+export function formatTimeRange(task: Pick<Task, 'startTime' | 'endTime'>): string | null {
+  if (!task.startTime) return null;
+  const start = formatTime(task.startTime);
+  return task.endTime ? `${start} to ${formatTime(task.endTime)}` : start;
 }
 
 export function formatTaskSummary(summary: TaskSummary): string {
@@ -55,12 +81,28 @@ export function formatTaskSummary(summary: TaskSummary): string {
     : `${summary.incomplete} to do`;
 }
 
-function addDays(dateStr: string, days: number): string {
+export function addDays(dateStr: string, days: number): string {
   const parts = dateStr.split('-').map(Number);
   const year = parts[0] ?? 1970;
   const month = parts[1] ?? 1;
   const day = parts[2] ?? 1;
   return formatLocalDate(new Date(year, month - 1, day + days));
+}
+
+export function formatDueDate(dueDate: string, today: string): string {
+  if (dueDate === today) return 'Today';
+  if (dueDate === addDays(today, 1)) return 'Tomorrow';
+  if (dueDate === addDays(today, -1)) return 'Yesterday';
+
+  const [year, month, day] = dueDate.split('-').map(Number);
+  if (year === undefined || month === undefined || day === undefined) return dueDate;
+  const date = new Date(year, month - 1, day);
+  const weekday = WEEKDAYS[date.getDay()];
+  const monthName = MONTHS[date.getMonth()];
+  if (!weekday || !monthName) return dueDate;
+
+  const short = `${weekday}, ${date.getDate()} ${monthName}`;
+  return dueDate.slice(0, 4) === today.slice(0, 4) ? short : `${short} ${date.getFullYear()}`;
 }
 
 export function isOverdue(task: Pick<Task, 'dueDate' | 'completed'>, today: string): boolean {
@@ -123,14 +165,19 @@ export function groupByDueDate(tasks: readonly Task[], today: string): TaskSecti
     .map(({ key, title }) => ({ key, title, data: buckets[key] }));
 }
 
+/** Earliest first. On one day, timed tasks come before tasks for any time. */
+export function compareTasks(a: Task, b: Task): number {
+  return (
+    a.dueDate.localeCompare(b.dueDate) ||
+    (a.startTime ?? '24:00').localeCompare(b.startTime ?? '24:00') ||
+    PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
+    a.title.localeCompare(b.title)
+  );
+}
+
 export function selectVisibleTasks(tasks: readonly Task[], filter: TaskFilter): Task[] {
   return tasks
     .filter((task) => filter.priority === 'all' || task.priority === filter.priority)
     .filter((task) => filter.status === 'all' || task.completed === (filter.status === 'completed'))
-    .sort(
-      (a, b) =>
-        a.dueDate.localeCompare(b.dueDate) ||
-        PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
-        a.title.localeCompare(b.title),
-    );
+    .sort(compareTasks);
 }

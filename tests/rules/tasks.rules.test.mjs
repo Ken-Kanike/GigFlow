@@ -9,6 +9,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -71,10 +72,31 @@ test('invalid data is rejected', async () => {
     { createdAt: new Date(0) },
     { updatedAt: new Date(0) },
     { role: 'admin' },
+    { startTime: '9:00' },
+    { startTime: '24:00' },
+    { startTime: null },
+    { endTime: '12:00' },
+    { startTime: '10:00', endTime: '10:00' },
+    { startTime: '12:00', endTime: '10:00' },
   ];
   for (const change of bad) await assertFails(addDoc(tasks(db, 'ana'), { ...valid(), ...change }));
   const { title, ...missing } = valid();
   await assertFails(addDoc(tasks(db, 'ana'), missing));
+});
+test('times are optional and can be added or removed', async () => {
+  const db = env.authenticatedContext('ana').firestore();
+  await assertSucceeds(addDoc(tasks(db, 'ana'), { ...valid(), startTime: '09:30' }));
+  const ref = await assertSucceeds(
+    addDoc(tasks(db, 'ana'), { ...valid(), startTime: '10:00', endTime: '12:00' }),
+  );
+  await assertFails(updateDoc(ref, { startTime: deleteField(), updatedAt: serverTimestamp() }));
+  await assertSucceeds(
+    updateDoc(ref, {
+      startTime: deleteField(),
+      endTime: deleteField(),
+      updatedAt: serverTimestamp(),
+    }),
+  );
 });
 test('createdAt cannot change, and other paths are closed', async () => {
   const db = env.authenticatedContext('ana').firestore();

@@ -2,28 +2,21 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { HelperText, SegmentedButtons, Text, TextInput } from 'react-native-paper';
-import { DatePickerInput } from 'react-native-paper-dates';
-import { z } from 'zod';
+import { Text } from 'react-native-paper';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { toAppError } from '@/core/errors/app-error';
-import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
-import { GlassCard, GradientButton } from '@/core/ui/glass-background';
+import { layout, spacing, useAppTheme } from '@/core/theme/theme';
+import { useAppHeaderHeight } from '@/core/ui/app-header';
+import { FieldFrame, FormTextField } from '@/core/ui/form-text-field';
+import { GradientButton } from '@/core/ui/primitives';
+import { SegmentedControl } from '@/core/ui/segmented-control';
 
-import { formatLocalDate, PRIORITIES, type Priority, type TaskInput } from '../domain/task';
-
-const PRIORITY_LABELS: Record<Priority, string> = {
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-};
-
-const schema = z.object({
-  title: z.string().trim().min(1, 'Enter a title').max(100, 'Title must be 100 characters or less'),
-  description: z.string().trim().max(1000, 'Description must be 1000 characters or less'),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a due date'),
-  priority: z.enum(PRIORITIES),
-});
+import { PRIORITIES, type TaskInput } from '../domain/task';
+import { DESCRIPTION_MAX, TITLE_MAX, taskInputSchema } from '../domain/task-schema';
+import { DueDateField } from './due-date-field';
+import { PRIORITY_LABELS } from './priority';
+import { TimeRangeField } from './time-range-field';
 
 interface TaskFormProps {
   initialValues?: TaskInput;
@@ -31,6 +24,7 @@ interface TaskFormProps {
   onDirtyChange?: (dirty: boolean) => void;
   disabled?: boolean;
   extraContent?: ReactNode;
+  defaultDueDate?: string;
 }
 
 const DEFAULT_VALUES: TaskInput = {
@@ -38,6 +32,8 @@ const DEFAULT_VALUES: TaskInput = {
   description: '',
   dueDate: '',
   priority: 'medium',
+  startTime: null,
+  endTime: null,
 };
 
 export function TaskForm({
@@ -46,17 +42,25 @@ export function TaskForm({
   onDirtyChange,
   disabled = false,
   extraContent,
+  defaultDueDate,
 }: TaskFormProps) {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const headerHeight = useAppHeaderHeight();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
     control,
     handleSubmit,
-    formState: { isDirty, isSubmitting },
+    setValue,
+    trigger,
+    formState: { isDirty, isSubmitting, isSubmitted },
   } = useForm<TaskInput>({
-    resolver: zodResolver(schema),
-    defaultValues: initialValues ?? DEFAULT_VALUES,
+    resolver: zodResolver(taskInputSchema),
+    defaultValues: initialValues ?? {
+      ...DEFAULT_VALUES,
+      dueDate: defaultDueDate ?? DEFAULT_VALUES.dueDate,
+    },
   });
 
   useEffect(() => {
@@ -78,6 +82,7 @@ export function TaskForm({
   return (
     <KeyboardAvoidingView
       style={styles.flex}
+      keyboardVerticalOffset={headerHeight}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
@@ -86,152 +91,136 @@ export function TaskForm({
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.container}>
-          <GlassCard featured style={styles.card}>
-            <Controller
-              control={control}
-              name="title"
-              render={({ field, fieldState }) => (
-                <View style={styles.fieldGroup}>
-                  <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                    Title
-                  </Text>
-                  <TextInput
-                    mode="outlined"
-                    outlineColor={theme.glass.border}
-                    activeOutlineColor={theme.colors.primary}
-                    outlineStyle={{ borderRadius: radius.input }}
-                    style={{ backgroundColor: theme.glass.inputBg }}
-                    placeholder="Enter task title"
-                    placeholderTextColor={theme.colors.onSurfaceVariant}
-                    accessibilityLabel="Title"
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    onBlur={field.onBlur}
-                    error={fieldState.invalid}
-                    maxLength={100}
-                    editable={!formDisabled}
-                    returnKeyType="next"
-                  />
-                  {fieldState.invalid ? (
-                    <HelperText type="error" visible padding="none">
-                      {fieldState.error?.message}
-                    </HelperText>
-                  ) : null}
-                </View>
-              )}
-            />
+          <Controller
+            control={control}
+            name="title"
+            render={({ field, fieldState }) => (
+              <FormTextField
+                label="Title"
+                hint={`${field.value.length}/${TITLE_MAX}`}
+                placeholder="What needs to be done?"
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                errorMessage={fieldState.error?.message}
+                maxLength={TITLE_MAX}
+                editable={!formDisabled}
+                returnKeyType="next"
+              />
+            )}
+          />
 
-            <Controller
-              control={control}
-              name="description"
-              render={({ field, fieldState }) => (
-                <View style={styles.fieldGroup}>
-                  <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                    Description (optional)
-                  </Text>
-                  <TextInput
-                    mode="outlined"
-                    outlineColor={theme.glass.border}
-                    activeOutlineColor={theme.colors.primary}
-                    outlineStyle={{ borderRadius: radius.input }}
-                    placeholder="Notes, gate code, or delivery details"
-                    placeholderTextColor={theme.colors.onSurfaceVariant}
-                    accessibilityLabel="Description"
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    onBlur={field.onBlur}
-                    error={fieldState.invalid}
-                    multiline
-                    numberOfLines={4}
-                    maxLength={1000}
-                    editable={!formDisabled}
-                    style={[styles.multilineInput, { backgroundColor: theme.glass.inputBg }]}
-                  />
-                  {fieldState.invalid ? (
-                    <HelperText type="error" visible padding="none">
-                      {fieldState.error?.message}
-                    </HelperText>
-                  ) : null}
-                </View>
-              )}
-            />
+          <Controller
+            control={control}
+            name="dueDate"
+            render={({ field, fieldState }) => (
+              <DueDateField
+                value={field.value}
+                onChange={field.onChange}
+                errorMessage={fieldState.error?.message}
+                disabled={formDisabled}
+              />
+            )}
+          />
 
-            <Controller
-              control={control}
-              name="dueDate"
-              render={({ field, fieldState }) => (
-                <View style={styles.fieldGroup}>
-                  <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                    Due date
-                  </Text>
-                  <DatePickerInput
-                    locale="en-GB"
-                    inputMode="start"
-                    mode="outlined"
-                    outlineColor={theme.glass.border}
-                    activeOutlineColor={theme.colors.primary}
-                    outlineStyle={{ borderRadius: radius.input }}
-                    style={{ backgroundColor: theme.glass.inputBg }}
-                    value={field.value ? new Date(`${field.value}T00:00:00`) : undefined}
-                    onChange={(date) =>
-                      field.onChange(
-                        date && !Number.isNaN(date.getTime()) ? formatLocalDate(date) : '',
-                      )
-                    }
-                    hasError={fieldState.invalid}
-                    disabled={formDisabled}
-                  />
-                  {fieldState.invalid ? (
-                    <HelperText type="error" visible padding="none">
-                      {fieldState.error?.message}
-                    </HelperText>
-                  ) : null}
-                </View>
-              )}
-            />
-
-            <View style={styles.priorityGroup}>
-              <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
-                Priority
-              </Text>
+          <Controller
+            control={control}
+            name="startTime"
+            render={({ field: start }) => (
               <Controller
                 control={control}
-                name="priority"
-                render={({ field }) => (
-                  <SegmentedButtons
-                    value={field.value}
-                    onValueChange={(value) => field.onChange(value)}
-                    buttons={PRIORITIES.map((value) => ({
-                      value,
-                      label: PRIORITY_LABELS[value],
-                      disabled: formDisabled,
-                    }))}
+                name="endTime"
+                render={({ field: end, fieldState }) => (
+                  <TimeRangeField
+                    startTime={start.value}
+                    endTime={end.value}
+                    errorMessage={fieldState.error?.message}
+                    disabled={formDisabled}
+                    onChange={(next) => {
+                      setValue('startTime', next.startTime, { shouldDirty: true });
+                      setValue('endTime', next.endTime, { shouldDirty: true });
+                      if (isSubmitted) void trigger(['startTime', 'endTime']);
+                    }}
                   />
                 )}
               />
-            </View>
+            )}
+          />
 
-            {extraContent}
+          <Controller
+            control={control}
+            name="priority"
+            render={({ field }) => (
+              <FieldFrame label="Priority">
+                <SegmentedControl
+                  accessibilityLabel="Priority"
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={formDisabled}
+                  options={PRIORITIES.map((value) => ({
+                    value,
+                    label: PRIORITY_LABELS[value],
+                    icon: 'flag',
+                    iconColor: theme.priorityColors[value].text,
+                  }))}
+                />
+              </FieldFrame>
+            )}
+          />
 
-            {submitError ? (
-              <Text
-                variant="bodyMedium"
-                accessibilityRole="alert"
-                style={{ color: theme.colors.error }}
-              >
-                {submitError}
-              </Text>
-            ) : null}
+          <Controller
+            control={control}
+            name="description"
+            render={({ field, fieldState }) => (
+              <FormTextField
+                label="Description"
+                hint="Optional"
+                placeholder="Address, gate code, or delivery notes"
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                errorMessage={fieldState.error?.message}
+                multiline
+                numberOfLines={4}
+                maxLength={DESCRIPTION_MAX}
+                editable={!formDisabled}
+                style={styles.multilineInput}
+              />
+            )}
+          />
 
-            <GradientButton
-              label="Save task"
-              onPress={() => void handleSubmit(handleFormSubmit)()}
-              loading={isSubmitting}
-              disabled={formDisabled}
-            />
-          </GlassCard>
+          {extraContent}
         </View>
       </ScrollView>
+
+      <View
+        style={[
+          styles.footer,
+          {
+            backgroundColor: theme.surfaces.card,
+            borderColor: theme.surfaces.border,
+            paddingBottom: insets.bottom + spacing.md,
+          },
+        ]}
+      >
+        <View style={styles.footerInner}>
+          {submitError ? (
+            <Text
+              variant="bodyMedium"
+              accessibilityRole="alert"
+              style={{ color: theme.colors.error }}
+            >
+              {submitError}
+            </Text>
+          ) : null}
+          <GradientButton
+            label="Save task"
+            onPress={() => void handleSubmit(handleFormSubmit)()}
+            loading={isSubmitting}
+            disabled={formDisabled}
+          />
+        </View>
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -244,23 +233,26 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xl,
   },
   container: {
     width: '100%',
-    maxWidth: layout.maxWidth,
-  },
-  card: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  fieldGroup: {
-    gap: spacing.xs,
+    maxWidth: layout.maxWidth - 2 * layout.screenPadding,
+    gap: spacing.lg + spacing.xs,
   },
   multilineInput: {
-    minHeight: 104,
+    minHeight: 112,
   },
-  priorityGroup: {
+  footer: {
+    alignItems: 'center',
+    borderTopWidth: 1,
+    paddingHorizontal: layout.screenPadding,
+    paddingTop: spacing.md,
+  },
+  footerInner: {
+    width: '100%',
+    maxWidth: layout.maxWidth - 2 * layout.screenPadding,
     gap: spacing.sm,
   },
 });

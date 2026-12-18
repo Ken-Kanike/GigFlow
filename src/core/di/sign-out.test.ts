@@ -9,10 +9,11 @@ describe('createSignOut', () => {
       {
         getState: () => ({
           status: 'signedIn',
-          user: { id: 'ana', email: 'ana@example.com' },
+          user: { id: 'ana', email: 'ana@example.com', name: '' },
           start: () => () => undefined,
           signUp: async () => undefined,
           signIn: async () => undefined,
+          updateName: async () => undefined,
         }),
       },
       { clear: clearCache },
@@ -35,6 +36,7 @@ describe('createSignOut', () => {
           start: () => () => undefined,
           signUp: async () => undefined,
           signIn: async () => undefined,
+          updateName: async () => undefined,
         }),
       },
       { clear: clearCache },

@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Dialog, Portal, Switch, Text } from 'react-native-paper';
+import { Button, Switch, Text } from 'react-native-paper';
 
 import { toAppError } from '@/core/errors/app-error';
-import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
-import { GlassCard, GradientButton } from '@/core/ui/glass-background';
+import { layout, spacing, useAppTheme } from '@/core/theme/theme';
+import { ConfirmDialog } from '@/core/ui/confirm-dialog';
+import { Card } from '@/core/ui/primitives';
 import { ScreenContainer } from '@/core/ui/screen-container';
 
 import type { Task, TaskInput } from '../domain/task';
+import { TaskEmptyState } from './task-empty-state';
 import { TaskForm } from './task-form';
 
 interface EditTaskScreenProps {
@@ -38,13 +40,14 @@ export function EditTaskScreen({
 
   if (!task) {
     return (
-      <ScreenContainer style={styles.missingContainer}>
-        <GlassCard featured style={styles.missingCard}>
-          <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
-            This task is no longer available.
-          </Text>
-          <GradientButton label="Back to tasks" onPress={onBackToTasks} />
-        </GlassCard>
+      <ScreenContainer>
+        <TaskEmptyState
+          icon="clipboard-remove-outline"
+          title="Task not found"
+          message="This task is no longer available."
+          actionLabel="Back to tasks"
+          onAction={onBackToTasks}
+        />
       </ScreenContainer>
     );
   }
@@ -83,24 +86,21 @@ export function EditTaskScreen({
           description: task.description,
           dueDate: task.dueDate,
           priority: task.priority,
+          startTime: task.startTime,
+          endTime: task.endTime,
         }}
         onSubmit={onUpdate}
         onDirtyChange={onDirtyChange}
         disabled={readOnly || deleting}
         extraContent={
-          <View style={styles.extraSection}>
-            <View
-              style={[
-                styles.switchRow,
-                {
-                  backgroundColor: theme.glass.inputBg,
-                  borderColor: theme.glass.border,
-                },
-              ]}
-            >
-              <Text variant="bodyLarge" style={styles.switchLabel}>
-                Completed
-              </Text>
+          <>
+            <Card style={styles.switchRow}>
+              <View style={styles.flex}>
+                <Text variant="titleSmall">Completed</Text>
+                <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                  Saved as soon as you change it
+                </Text>
+              </View>
               <Switch
                 value={task.completed}
                 color={theme.colors.primary}
@@ -108,10 +108,11 @@ export function EditTaskScreen({
                 disabled={readOnly || toggling || deleting}
                 accessibilityLabel={`Mark ${task.title} as ${task.completed ? 'incomplete' : 'done'}`}
               />
-            </View>
+            </Card>
 
             <Button
               mode="text"
+              icon="trash-can-outline"
               textColor={theme.colors.error}
               onPress={() => setConfirmOpen(true)}
               disabled={readOnly || deleting}
@@ -119,34 +120,20 @@ export function EditTaskScreen({
             >
               Delete task
             </Button>
-          </View>
+          </>
         }
       />
 
-      <Portal>
-        <Dialog
-          visible={confirmOpen}
-          onDismiss={() => (!deleting ? setConfirmOpen(false) : undefined)}
-        >
-          <Dialog.Title>Delete this task?</Dialog.Title>
-          <Dialog.Content>
-            <Text variant="bodyMedium">You can&apos;t undo this.</Text>
-          </Dialog.Content>
-          <Dialog.Actions>
-            <Button onPress={() => setConfirmOpen(false)} disabled={deleting}>
-              Cancel
-            </Button>
-            <Button
-              textColor={theme.colors.error}
-              onPress={() => void handleDeleteConfirm()}
-              loading={deleting}
-              disabled={deleting}
-            >
-              Delete
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
+      <ConfirmDialog
+        visible={confirmOpen}
+        title="Delete this task?"
+        message="You can't undo this."
+        cancelLabel="Cancel"
+        confirmLabel="Delete"
+        busy={deleting}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => void handleDeleteConfirm()}
+      />
     </View>
   );
 }
@@ -155,31 +142,12 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  missingContainer: {
-    justifyContent: 'center',
-  },
-  missingCard: {
-    alignItems: 'center',
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  extraSection: {
-    gap: spacing.sm,
-    paddingTop: spacing.xs,
-  },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.md,
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.input,
-    borderWidth: 1,
-  },
-  switchLabel: {
-    flex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   buttonContent: {
     minHeight: layout.minTouchTarget,

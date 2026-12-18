@@ -1,95 +1,72 @@
-import { StyleSheet, View } from 'react-native';
-import { Chip } from 'react-native-paper';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
+import { layout, spacing, useAppTheme } from '@/core/theme/theme';
+import { ChoiceChip } from '@/core/ui/choice-chip';
+import { SegmentedControl } from '@/core/ui/segmented-control';
 
-import type { Priority, TaskFilter } from '../domain/task';
+import type { Priority, TaskFilter, TaskSummary } from '../domain/task';
+import { PRIORITY_LABELS } from './priority';
 
-const STATUS_OPTIONS: { value: TaskFilter['status']; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'incomplete', label: 'To do' },
-  { value: 'completed', label: 'Done' },
-];
-
-const PRIORITY_OPTIONS: { value: Priority | 'all'; label: string }[] = [
-  { value: 'all', label: 'Any priority' },
-  { value: 'high', label: 'High' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'low', label: 'Low' },
-];
+const PRIORITY_ORDER: Priority[] = ['high', 'medium', 'low'];
 
 interface TaskFilterBarProps {
   filter: TaskFilter;
+  summary: TaskSummary;
   onChangeFilter: (patch: Partial<TaskFilter>) => void;
 }
 
-export function TaskFilterBar({ filter, onChangeFilter }: TaskFilterBarProps) {
+export function TaskFilterBar({ filter, summary, onChangeFilter }: TaskFilterBarProps) {
   const theme = useAppTheme();
 
   return (
     <View style={styles.container}>
-      <View style={styles.row}>
-        {STATUS_OPTIONS.map((option) => {
-          const selected = filter.status === option.value;
-          return (
-            <Chip
-              key={option.value}
-              selected={selected}
-              showSelectedCheck
-              onPress={() => onChangeFilter({ status: option.value })}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: selected ? theme.colors.secondaryContainer : theme.glass.cardBg,
-                  borderColor: selected ? theme.glass.borderStrong : theme.glass.border,
-                },
-              ]}
-            >
-              {option.label}
-            </Chip>
-          );
-        })}
-      </View>
+      <SegmentedControl<TaskFilter['status']>
+        accessibilityLabel="Filter by status"
+        value={filter.status}
+        onChange={(status) => onChangeFilter({ status })}
+        options={[
+          { value: 'all', label: 'All', count: summary.total },
+          { value: 'incomplete', label: 'To do', count: summary.incomplete },
+          { value: 'completed', label: 'Done', count: summary.completed },
+        ]}
+      />
 
-      <View style={styles.row}>
-        {PRIORITY_OPTIONS.map((option) => {
-          const selected = filter.priority === option.value;
-          return (
-            <Chip
-              key={option.value}
-              selected={selected}
-              showSelectedCheck
-              onPress={() => onChangeFilter({ priority: option.value })}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: selected ? theme.colors.secondaryContainer : theme.glass.cardBg,
-                  borderColor: selected ? theme.glass.borderStrong : theme.glass.border,
-                },
-              ]}
-            >
-              {option.label}
-            </Chip>
-          );
-        })}
-      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipScroller}
+        contentContainerStyle={styles.chips}
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Filter by priority"
+      >
+        <ChoiceChip
+          label="Any priority"
+          selected={filter.priority === 'all'}
+          onPress={() => onChangeFilter({ priority: 'all' })}
+        />
+        {PRIORITY_ORDER.map((priority) => (
+          <ChoiceChip
+            key={priority}
+            label={PRIORITY_LABELS[priority]}
+            dotColor={theme.priorityColors[priority].text}
+            selected={filter.priority === priority}
+            onPress={() => onChangeFilter({ priority })}
+          />
+        ))}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.sm,
+    gap: spacing.md,
   },
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
+  chipScroller: {
+    marginHorizontal: -layout.screenPadding,
   },
-  chip: {
-    minHeight: layout.minTouchTarget,
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    borderWidth: 1,
+  chips: {
+    gap: spacing.sm,
+    paddingHorizontal: layout.screenPadding,
   },
 });

@@ -34,6 +34,8 @@ describe('TaskForm', () => {
             description: 'Ring bell',
             dueDate: '2026-12-20',
             priority: 'medium',
+            startTime: null,
+            endTime: null,
           }}
           onSubmit={onSubmit}
         />
@@ -50,6 +52,8 @@ describe('TaskForm', () => {
         description: 'Ring bell',
         dueDate: '2026-12-20',
         priority: 'high',
+        startTime: null,
+        endTime: null,
       });
     });
   });

@@ -16,6 +16,8 @@ const sampleTask: Task = {
   dueDate: '2026-12-20',
   priority: 'medium',
   completed: false,
+  startTime: null,
+  endTime: null,
 };
 
 describe('EditTaskScreen', () => {

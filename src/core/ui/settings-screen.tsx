@@ -1,37 +1,50 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Icon, SegmentedButtons, Text } from 'react-native-paper';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Icon, Text } from 'react-native-paper';
 
 import { toAppError } from '@/core/errors/app-error';
-import { APPEARANCE_MODES, type AppearanceMode } from '@/core/theme/appearance-store';
+import type { AppearanceMode } from '@/core/theme/appearance-store';
 import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
-import { GlassCard } from '@/core/ui/glass-background';
 
-const APPEARANCE_LABELS: Record<AppearanceMode, string> = {
-  system: 'System',
-  light: 'Light',
-  dark: 'Dark',
-};
+import { Avatar } from './avatar';
+import { Card } from './primitives';
+import { SettingsRow } from './settings-row';
+import { SegmentedControl, type SegmentOption } from './segmented-control';
+
+const APPEARANCE_OPTIONS: SegmentOption<AppearanceMode>[] = [
+  { value: 'system', label: 'System', icon: 'theme-light-dark' },
+  { value: 'light', label: 'Light', icon: 'white-balance-sunny' },
+  { value: 'dark', label: 'Dark', icon: 'weather-night' },
+];
 
 interface SettingsScreenProps {
+  name: string;
   email: string;
+  assistantStatus: string;
   appearance: AppearanceMode;
   appVersion: string;
   onChangeAppearance: (mode: AppearanceMode) => Promise<void>;
   onSignOut: () => Promise<void>;
+  onOpenProfile: () => void;
+  onOpenAssistantSetup: () => void;
   onError: (message: string) => void;
 }
 
 export function SettingsScreen({
+  name,
   email,
+  assistantStatus,
   appearance,
   appVersion,
   onChangeAppearance,
   onSignOut,
+  onOpenProfile,
+  onOpenAssistantSetup,
   onError,
 }: SettingsScreenProps) {
   const theme = useAppTheme();
   const [signingOut, setSigningOut] = useState(false);
+  const muted = { color: theme.colors.onSurfaceVariant };
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -48,59 +61,80 @@ export function SettingsScreen({
   return (
     <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
       <View style={styles.container}>
-        <GlassCard featured style={styles.card}>
-          <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
-            Account
-          </Text>
-          <View style={styles.accountRow}>
-            <View
-              style={[
-                styles.avatarCircle,
-                {
-                  backgroundColor: theme.colors.primaryContainer,
-                  borderColor: theme.glass.borderStrong,
-                },
-              ]}
-            >
-              <Icon source="account-outline" size={22} color={theme.colors.primary} />
+        <Card style={styles.clip}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Edit profile"
+            onPress={onOpenProfile}
+            style={({ pressed }) => [
+              styles.profile,
+              pressed && { backgroundColor: theme.surfaces.pressed },
+            ]}
+          >
+            <Avatar label={name || email} />
+            <View style={styles.flex}>
+              {name ? (
+                <>
+                  <Text variant="titleMedium" numberOfLines={1}>
+                    {name}
+                  </Text>
+                  <Text variant="bodySmall" style={muted} numberOfLines={1} ellipsizeMode="middle">
+                    {email}
+                  </Text>
+                </>
+              ) : (
+                <Text variant="titleSmall" numberOfLines={1} ellipsizeMode="middle">
+                  {email}
+                </Text>
+              )}
             </View>
-            <Text variant="bodyLarge" style={styles.emailText}>
-              {email}
-            </Text>
-          </View>
-        </GlassCard>
+            <Icon source="chevron-right" size={22} color={theme.colors.onSurfaceVariant} />
+          </Pressable>
+        </Card>
 
-        <GlassCard style={styles.card}>
-          <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
+        <View style={styles.section}>
+          <Text variant="titleSmall" style={muted}>
             Appearance
           </Text>
-          <SegmentedButtons
+          <SegmentedControl
+            accessibilityLabel="Appearance"
+            options={APPEARANCE_OPTIONS}
             value={appearance}
-            onValueChange={(value) => void onChangeAppearance(value as AppearanceMode)}
-            buttons={APPEARANCE_MODES.map((mode) => ({
-              value: mode,
-              label: APPEARANCE_LABELS[mode],
-            }))}
+            onChange={(mode) => void onChangeAppearance(mode)}
           />
-        </GlassCard>
+        </View>
 
-        <GlassCard style={styles.signOutCard}>
-          <Button
-            mode="text"
-            onPress={() => void handleSignOut()}
-            loading={signingOut}
-            disabled={signingOut}
-            contentStyle={styles.buttonContent}
-            style={styles.signOutButton}
-          >
-            Sign out
-          </Button>
-        </GlassCard>
+        <View style={styles.section}>
+          <Text variant="titleSmall" style={muted}>
+            AI assistant
+          </Text>
+          <Card style={styles.clip}>
+            <SettingsRow
+              icon="robot-outline"
+              title="AI keys"
+              subtitle={assistantStatus}
+              showChevron
+              onPress={onOpenAssistantSetup}
+            />
+          </Card>
+        </View>
 
-        <Text
-          variant="bodySmall"
-          style={[styles.version, { color: theme.colors.onSurfaceVariant }]}
-        >
+        <View style={styles.section}>
+          <Text variant="titleSmall" style={muted}>
+            Account
+          </Text>
+          <Card style={styles.clip}>
+            <SettingsRow
+              icon="logout"
+              title="Sign out"
+              tone="danger"
+              busy={signingOut}
+              onPress={() => void handleSignOut()}
+            />
+          </Card>
+        </View>
+
+        <Text variant="bodySmall" style={[styles.version, muted]}>
           Version {appVersion}
         </Text>
       </View>
@@ -109,48 +143,35 @@ export function SettingsScreen({
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   scrollContent: {
     flexGrow: 1,
     alignItems: 'center',
     paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xl,
   },
   container: {
     width: '100%',
-    maxWidth: layout.maxWidth,
-    gap: spacing.lg,
+    maxWidth: layout.maxWidth - 2 * layout.screenPadding,
+    gap: spacing.xl,
   },
-  card: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  accountRow: {
+  profile: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.lg,
+    padding: spacing.lg,
   },
-  avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  section: {
+    gap: spacing.sm,
   },
-  emailText: {
-    flex: 1,
-  },
-  signOutCard: {
-    padding: spacing.xs,
-  },
-  buttonContent: {
-    minHeight: layout.minTouchTarget,
-  },
-  signOutButton: {
-    borderRadius: radius.input,
+  clip: {
+    overflow: 'hidden',
+    borderRadius: radius.card,
   },
   version: {
     textAlign: 'center',
-    marginTop: spacing.xs,
   },
 });

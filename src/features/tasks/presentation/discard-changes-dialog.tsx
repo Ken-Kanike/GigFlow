@@ -1,6 +1,7 @@
 import { usePreventRemove } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Button, Dialog, Portal, Text } from 'react-native-paper';
+
+import { ConfirmDialog } from '@/core/ui/confirm-dialog';
 
 export function useUnsavedChangesGuard(hasUnsavedChanges: boolean) {
   const [dialogVisible, setDialogVisible] = useState(false);
@@ -46,17 +47,14 @@ export function DiscardChangesDialog({
   onDiscard,
 }: DiscardChangesDialogProps) {
   return (
-    <Portal>
-      <Dialog visible={visible} onDismiss={onKeepEditing}>
-        <Dialog.Title>Discard changes?</Dialog.Title>
-        <Dialog.Content>
-          <Text variant="bodyMedium">You have unsaved edits on this task.</Text>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button onPress={onKeepEditing}>Keep editing</Button>
-          <Button onPress={onDiscard}>Discard</Button>
-        </Dialog.Actions>
-      </Dialog>
-    </Portal>
+    <ConfirmDialog
+      visible={visible}
+      title="Discard changes?"
+      message="You have unsaved edits on this task."
+      cancelLabel="Keep editing"
+      confirmLabel="Discard"
+      onCancel={onKeepEditing}
+      onConfirm={onDiscard}
+    />
   );
 }

@@ -12,6 +12,8 @@ const task = (id: string): Task => ({
   dueDate: '2026-12-20',
   priority: 'low',
   completed: false,
+  startTime: null,
+  endTime: null,
 });
 
 function setup(saved: Task[]) {
@@ -109,6 +111,8 @@ it('runs create, update, setCompleted, and remove and maps errors', async () => 
       description: '',
       dueDate: '2026-12-20',
       priority: 'high',
+      startTime: null,
+      endTime: null,
     }),
   ).rejects.toMatchObject({ code: 'permission-denied' });
 
@@ -118,6 +122,8 @@ it('runs create, update, setCompleted, and remove and maps errors', async () => 
     description: 'Gate 3',
     dueDate: '2026-12-20',
     priority: 'high' as const,
+    startTime: null,
+    endTime: null,
   };
   await store.getState().create(input);
   expect(create).toHaveBeenCalledWith('ana', input);
