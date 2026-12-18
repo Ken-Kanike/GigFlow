@@ -1,11 +1,15 @@
-import { Text } from 'react-native-paper';
+import { useRouter } from 'expo-router';
 
-import { ScreenContainer } from '@/core/ui/screen-container';
+import { authStore } from '@/core/di/container';
+import { SignInScreen } from '@/features/auth/presentation/sign-in-screen';
 
 export default function SignInRoute() {
+  const router = useRouter();
+
   return (
-    <ScreenContainer>
-      <Text variant="headlineMedium">Sign in</Text>
-    </ScreenContainer>
+    <SignInScreen
+      onSignIn={(email, password) => authStore.getState().signIn(email, password)}
+      onSwitchToSignUp={() => router.replace('/sign-up')}
+    />
   );
 }
