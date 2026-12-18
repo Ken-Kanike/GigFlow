@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   type Firestore,
   onSnapshot,
@@ -12,7 +13,7 @@ import {
 } from 'firebase/firestore';
 import { z } from 'zod';
 
-import { PRIORITIES, type Task } from '../domain/task';
+import { PRIORITIES, type Task, type TaskInput } from '../domain/task';
 import type { TaskRepository } from '../domain/task-repository';
 
 const taskDocument = z.object({
@@ -21,7 +22,18 @@ const taskDocument = z.object({
   dueDate: z.string(),
   priority: z.enum(PRIORITIES),
   completed: z.boolean(),
+  startTime: z.string().nullable().default(null),
+  endTime: z.string().nullable().default(null),
 });
+
+/** A task for any time has no time fields at all, so documents from before times stay valid. */
+function toDocument({ startTime, endTime, ...fields }: TaskInput) {
+  return {
+    ...fields,
+    ...(startTime ? { startTime } : {}),
+    ...(startTime && endTime ? { endTime } : {}),
+  };
+}
 
 export function createFirestoreTaskRepository(db: Firestore): TaskRepository {
   const tasksOf = (userId: string) => collection(db, 'users', userId, 'tasks');
@@ -50,14 +62,19 @@ export function createFirestoreTaskRepository(db: Firestore): TaskRepository {
     },
     async create(userId, input) {
       await addDoc(tasksOf(userId), {
-        ...input,
+        ...toDocument(input),
         completed: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     },
     async update(userId, taskId, input) {
-      await updateDoc(taskOf(userId, taskId), { ...input, updatedAt: serverTimestamp() });
+      await updateDoc(taskOf(userId, taskId), {
+        startTime: deleteField(),
+        endTime: deleteField(),
+        ...toDocument(input),
+        updatedAt: serverTimestamp(),
+      });
     },
     async setCompleted(userId, taskId, completed) {
       await updateDoc(taskOf(userId, taskId), { completed, updatedAt: serverTimestamp() });

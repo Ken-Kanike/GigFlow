@@ -1,8 +1,6 @@
-import { useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
-import { toAppError } from '@/core/errors/app-error';
 import { layout, spacing, useAppTheme } from '@/core/theme/theme';
 import { ScreenContainer } from '@/core/ui/screen-container';
 
@@ -18,6 +16,7 @@ import { TaskEmptyState, TaskLoadingPlaceholders } from './task-empty-state';
 import { TaskFilterBar } from './task-filter-bar';
 import { TaskSummaryCard } from './task-summary-card';
 import type { TasksState } from './tasks-store';
+import { useTaskToggle } from './use-task-toggle';
 
 interface TaskListScreenProps {
   tasks: Task[];
@@ -49,27 +48,11 @@ export function TaskListScreen({
   onError,
 }: TaskListScreenProps) {
   const theme = useAppTheme();
-  const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
+  const { busyIds, toggle } = useTaskToggle({ onToggleCompleted, onError, readOnly });
 
   const visibleTasks = selectVisibleTasks(tasks, filter);
   const sections = groupByDueDate(visibleTasks, today);
   const summary = summarize(tasks, today);
-
-  const handleToggle = async (task: Task) => {
-    if (readOnly || busyIds[task.id]) return;
-    setBusyIds((prev) => ({ ...prev, [task.id]: true }));
-    try {
-      await onToggleCompleted(task);
-    } catch (error) {
-      onError(toAppError(error).message);
-    } finally {
-      setBusyIds((prev) => {
-        const next = { ...prev };
-        delete next[task.id];
-        return next;
-      });
-    }
-  };
 
   if (tasks.length === 0) {
     return (
@@ -139,7 +122,7 @@ export function TaskListScreen({
           disabled={readOnly}
           busy={Boolean(busyIds[item.id])}
           onPress={() => onOpenTask(item.id)}
-          onToggleCompleted={() => void handleToggle(item)}
+          onToggleCompleted={() => void toggle(item)}
         />
       )}
     />

@@ -13,6 +13,8 @@ const baseTask: Task = {
   dueDate: '2026-12-20',
   priority: 'high',
   completed: false,
+  startTime: null,
+  endTime: null,
 };
 
 describe('TaskCard', () => {
@@ -69,5 +71,41 @@ describe('TaskCard', () => {
       </PaperProvider>,
     );
     expect(screen.queryByText(/Overdue/)).toBeNull();
+  });
+
+  it('shows the time range, and drops the date when showDate is false', async () => {
+    const timed = { ...baseTask, startTime: '09:00', endTime: '10:30' };
+    await render(
+      <PaperProvider theme={lightTheme}>
+        <TaskCard
+          task={timed}
+          today="2026-12-20"
+          onPress={jest.fn()}
+          onToggleCompleted={jest.fn()}
+        />
+      </PaperProvider>,
+    );
+    expect(screen.getByText('Today · 9:00 AM to 10:30 AM')).toBeTruthy();
+
+    await render(
+      <PaperProvider theme={lightTheme}>
+        <TaskCard
+          task={timed}
+          today="2026-12-20"
+          showDate={false}
+          onPress={jest.fn()}
+          onToggleCompleted={jest.fn()}
+        />
+        <TaskCard
+          task={{ ...baseTask, id: 't2', title: 'Other' }}
+          today="2026-12-20"
+          showDate={false}
+          onPress={jest.fn()}
+          onToggleCompleted={jest.fn()}
+        />
+      </PaperProvider>,
+    );
+    expect(screen.getByText('9:00 AM to 10:30 AM')).toBeTruthy();
+    expect(screen.getByText('Any time')).toBeTruthy();
   });
 });

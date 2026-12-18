@@ -3,7 +3,7 @@ import { ActivityIndicator, Icon, Text } from 'react-native-paper';
 
 import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
 
-import { formatDueDate, isOverdue, type Task } from '../domain/task';
+import { formatDueDate, formatTimeRange, isOverdue, type Task } from '../domain/task';
 import { PRIORITY_LABELS } from './priority';
 
 interface TaskCardProps {
@@ -16,6 +16,8 @@ interface TaskCardProps {
   /** Position in its date group. The group is drawn as one card with dividers. */
   first?: boolean;
   last?: boolean;
+  /** Hide the date where the surrounding group already shows it. */
+  showDate?: boolean;
 }
 
 export function TaskCard({
@@ -27,6 +29,7 @@ export function TaskCard({
   busy = false,
   first = true,
   last = true,
+  showDate = true,
 }: TaskCardProps) {
   const { colors, surfaces, priorityColors } = useAppTheme();
   const overdue = isOverdue(task, today);
@@ -36,7 +39,14 @@ export function TaskCard({
   const priorityLabel = PRIORITY_LABELS[task.priority];
   const description = task.description.trim();
   const muted = colors.onSurfaceVariant;
-  const dueText = `${overdue ? 'Overdue · ' : ''}${formatDueDate(task.dueDate, today)}`;
+  const dueText =
+    [
+      overdue ? 'Overdue' : null,
+      showDate ? formatDueDate(task.dueDate, today) : null,
+      formatTimeRange(task),
+    ]
+      .filter(Boolean)
+      .join(' \u00b7 ') || 'Any time';
   const dueColor = overdue ? colors.error : muted;
 
   return (
@@ -96,7 +106,13 @@ export function TaskCard({
         <View style={styles.meta}>
           <View style={styles.due}>
             <Icon
-              source={overdue ? 'alert-circle-outline' : 'calendar-blank-outline'}
+              source={
+                overdue
+                  ? 'alert-circle-outline'
+                  : showDate
+                    ? 'calendar-blank-outline'
+                    : 'clock-outline'
+              }
               size={16}
               color={dueColor}
             />

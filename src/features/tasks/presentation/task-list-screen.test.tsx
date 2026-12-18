@@ -15,6 +15,8 @@ const tasks: Task[] = [
     dueDate: '2026-12-19',
     priority: 'high',
     completed: false,
+    startTime: null,
+    endTime: null,
   },
   {
     id: 't2',
@@ -23,6 +25,8 @@ const tasks: Task[] = [
     dueDate: '2026-12-20',
     priority: 'low',
     completed: true,
+    startTime: null,
+    endTime: null,
   },
 ];
 

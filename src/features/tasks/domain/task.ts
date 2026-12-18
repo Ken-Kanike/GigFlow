@@ -9,9 +9,13 @@ export interface Task {
   dueDate: string;
   priority: Priority;
   completed: boolean;
+  /** Local 24-hour time as HH:MM. Null means any time that day. */
+  startTime: string | null;
+  /** Only set together with a start time, and always later than it. */
+  endTime: string | null;
 }
 
-export type TaskInput = Pick<Task, 'title' | 'description' | 'dueDate' | 'priority'>;
+export type TaskInput = Omit<Task, 'id' | 'completed'>;
 
 export interface TaskFilter {
   priority: Priority | 'all';
@@ -57,6 +61,18 @@ export function formatLocalDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+export function formatTime(time: string): string {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number);
+  const suffix = hours < 12 ? 'AM' : 'PM';
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${suffix}`;
+}
+
+export function formatTimeRange(task: Pick<Task, 'startTime' | 'endTime'>): string | null {
+  if (!task.startTime) return null;
+  const start = formatTime(task.startTime);
+  return task.endTime ? `${start} to ${formatTime(task.endTime)}` : start;
 }
 
 export function formatTaskSummary(summary: TaskSummary): string {
@@ -149,14 +165,19 @@ export function groupByDueDate(tasks: readonly Task[], today: string): TaskSecti
     .map(({ key, title }) => ({ key, title, data: buckets[key] }));
 }
 
+/** Earliest first. On one day, timed tasks come before tasks for any time. */
+export function compareTasks(a: Task, b: Task): number {
+  return (
+    a.dueDate.localeCompare(b.dueDate) ||
+    (a.startTime ?? '24:00').localeCompare(b.startTime ?? '24:00') ||
+    PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
+    a.title.localeCompare(b.title)
+  );
+}
+
 export function selectVisibleTasks(tasks: readonly Task[], filter: TaskFilter): Task[] {
   return tasks
     .filter((task) => filter.priority === 'all' || task.priority === filter.priority)
     .filter((task) => filter.status === 'all' || task.completed === (filter.status === 'completed'))
-    .sort(
-      (a, b) =>
-        a.dueDate.localeCompare(b.dueDate) ||
-        PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
-        a.title.localeCompare(b.title),
-    );
+    .sort(compareTasks);
 }

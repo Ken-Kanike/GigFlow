@@ -1,6 +1,7 @@
 import {
   formatDueDate,
   formatLocalDate,
+  formatTime,
   formatTaskSummary,
   groupByDueDate,
   isOverdue,
@@ -16,6 +17,8 @@ const task = (over: Partial<Task>): Task => ({
   dueDate: '2026-12-20',
   priority: 'low',
   completed: false,
+  startTime: null,
+  endTime: null,
   ...over,
 });
 
@@ -109,4 +112,10 @@ describe('date helpers', () => {
       groupByDueDate([task({ id: 'jan1', dueDate: '2027-01-01' })], '2026-12-31').map((s) => s.key),
     ).toEqual(['tomorrow']);
   });
+});
+
+it('formats 24-hour times as 12-hour clock text', () => {
+  expect(formatTime('00:05')).toBe('12:05 AM');
+  expect(formatTime('12:00')).toBe('12:00 PM');
+  expect(formatTime('13:30')).toBe('1:30 PM');
 });

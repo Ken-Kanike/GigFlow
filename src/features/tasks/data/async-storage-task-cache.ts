@@ -12,6 +12,8 @@ const cachedTasks = z.array(
     dueDate: z.string(),
     priority: z.enum(PRIORITIES),
     completed: z.boolean(),
+    startTime: z.string().nullable().default(null),
+    endTime: z.string().nullable().default(null),
   }),
 );
 

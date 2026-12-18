@@ -4,34 +4,19 @@ import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { z } from 'zod';
 
 import { toAppError } from '@/core/errors/app-error';
 import { layout, spacing, useAppTheme } from '@/core/theme/theme';
+import { useAppHeaderHeight } from '@/core/ui/app-header';
 import { FieldFrame, FormTextField } from '@/core/ui/form-text-field';
 import { GradientButton } from '@/core/ui/primitives';
 import { SegmentedControl } from '@/core/ui/segmented-control';
 
 import { PRIORITIES, type TaskInput } from '../domain/task';
+import { DESCRIPTION_MAX, TITLE_MAX, taskInputSchema } from '../domain/task-schema';
 import { DueDateField } from './due-date-field';
 import { PRIORITY_LABELS } from './priority';
-
-const TITLE_MAX = 100;
-const DESCRIPTION_MAX = 1000;
-
-const schema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, 'Enter a title')
-    .max(TITLE_MAX, 'Title must be 100 characters or less'),
-  description: z
-    .string()
-    .trim()
-    .max(DESCRIPTION_MAX, 'Description must be 1000 characters or less'),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a due date'),
-  priority: z.enum(PRIORITIES),
-});
+import { TimeRangeField } from './time-range-field';
 
 interface TaskFormProps {
   initialValues?: TaskInput;
@@ -39,6 +24,7 @@ interface TaskFormProps {
   onDirtyChange?: (dirty: boolean) => void;
   disabled?: boolean;
   extraContent?: ReactNode;
+  defaultDueDate?: string;
 }
 
 const DEFAULT_VALUES: TaskInput = {
@@ -46,6 +32,8 @@ const DEFAULT_VALUES: TaskInput = {
   description: '',
   dueDate: '',
   priority: 'medium',
+  startTime: null,
+  endTime: null,
 };
 
 export function TaskForm({
@@ -54,18 +42,25 @@ export function TaskForm({
   onDirtyChange,
   disabled = false,
   extraContent,
+  defaultDueDate,
 }: TaskFormProps) {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
+  const headerHeight = useAppHeaderHeight();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
     control,
     handleSubmit,
-    formState: { isDirty, isSubmitting },
+    setValue,
+    trigger,
+    formState: { isDirty, isSubmitting, isSubmitted },
   } = useForm<TaskInput>({
-    resolver: zodResolver(schema),
-    defaultValues: initialValues ?? DEFAULT_VALUES,
+    resolver: zodResolver(taskInputSchema),
+    defaultValues: initialValues ?? {
+      ...DEFAULT_VALUES,
+      dueDate: defaultDueDate ?? DEFAULT_VALUES.dueDate,
+    },
   });
 
   useEffect(() => {
@@ -87,6 +82,7 @@ export function TaskForm({
   return (
     <KeyboardAvoidingView
       style={styles.flex}
+      keyboardVerticalOffset={headerHeight}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
@@ -123,6 +119,30 @@ export function TaskForm({
                 onChange={field.onChange}
                 errorMessage={fieldState.error?.message}
                 disabled={formDisabled}
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="startTime"
+            render={({ field: start }) => (
+              <Controller
+                control={control}
+                name="endTime"
+                render={({ field: end, fieldState }) => (
+                  <TimeRangeField
+                    startTime={start.value}
+                    endTime={end.value}
+                    errorMessage={fieldState.error?.message}
+                    disabled={formDisabled}
+                    onChange={(next) => {
+                      setValue('startTime', next.startTime, { shouldDirty: true });
+                      setValue('endTime', next.endTime, { shouldDirty: true });
+                      if (isSubmitted) void trigger(['startTime', 'endTime']);
+                    }}
+                  />
+                )}
               />
             )}
           />

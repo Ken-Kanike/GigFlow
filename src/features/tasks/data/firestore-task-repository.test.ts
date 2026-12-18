@@ -4,6 +4,7 @@ import { createFirestoreTaskRepository } from './firestore-task-repository';
 
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
+  deleteField: jest.fn(),
   doc: jest.fn(),
   onSnapshot: jest.fn(() => jest.fn()),
   orderBy: jest.fn(),
@@ -16,6 +17,8 @@ const data = {
   dueDate: '2026-12-20',
   priority: 'low',
   completed: false,
+  startTime: null,
+  endTime: null,
 };
 const snapshot = (fromCache: boolean, documents: object[]) => ({
   metadata: { fromCache },

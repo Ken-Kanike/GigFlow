@@ -86,6 +86,8 @@ export function EditTaskScreen({
           description: task.description,
           dueDate: task.dueDate,
           priority: task.priority,
+          startTime: task.startTime,
+          endTime: task.endTime,
         }}
         onSubmit={onUpdate}
         onDirtyChange={onDirtyChange}
