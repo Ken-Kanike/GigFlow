@@ -18,7 +18,7 @@ export interface TaskFilter {
   status: 'all' | 'completed' | 'incomplete';
 }
 
-export type TaskSectionKey = 'overdue' | 'today' | 'tomorrow' | 'upcoming' | 'earlier';
+export type TaskSectionKey = 'earlier' | 'today' | 'tomorrow' | 'later';
 
 export interface TaskSection {
   key: TaskSectionKey;
@@ -41,6 +41,18 @@ export function formatLocalDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+export function formatDueDate(dueDate: string): string {
+  const parts = dueDate.split('-');
+  if (parts.length !== 3) return dueDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+export function formatTaskSummary(summary: TaskSummary): string {
+  return summary.overdue > 0
+    ? `${summary.incomplete} to do, ${summary.overdue} overdue`
+    : `${summary.incomplete} to do`;
 }
 
 function addDays(dateStr: string, days: number): string {
@@ -81,31 +93,29 @@ export function summarize(tasks: readonly Task[], today: string): TaskSummary {
 export function groupByDueDate(tasks: readonly Task[], today: string): TaskSection[] {
   const tomorrow = addDays(today, 1);
   const buckets: Record<TaskSectionKey, Task[]> = {
-    overdue: [],
+    earlier: [],
     today: [],
     tomorrow: [],
-    upcoming: [],
-    earlier: [],
+    later: [],
   };
 
   for (const task of tasks) {
     if (task.dueDate < today) {
-      buckets[task.completed ? 'earlier' : 'overdue'].push(task);
+      buckets.earlier.push(task);
     } else if (task.dueDate === today) {
       buckets.today.push(task);
     } else if (task.dueDate === tomorrow) {
       buckets.tomorrow.push(task);
     } else {
-      buckets.upcoming.push(task);
+      buckets.later.push(task);
     }
   }
 
   const definitions: { key: TaskSectionKey; title: string }[] = [
-    { key: 'overdue', title: 'Overdue' },
+    { key: 'earlier', title: 'Earlier' },
     { key: 'today', title: 'Today' },
     { key: 'tomorrow', title: 'Tomorrow' },
-    { key: 'upcoming', title: 'Upcoming' },
-    { key: 'earlier', title: 'Earlier' },
+    { key: 'later', title: 'Later' },
   ];
 
   return definitions

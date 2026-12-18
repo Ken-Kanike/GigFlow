@@ -1,5 +1,7 @@
 import {
+  formatDueDate,
   formatLocalDate,
+  formatTaskSummary,
   groupByDueDate,
   isOverdue,
   selectVisibleTasks,
@@ -36,8 +38,15 @@ it('sorts by due date, then priority, and applies both filters', () => {
 });
 
 describe('date helpers', () => {
-  it('formats local calendar dates without UTC shifting', () => {
+  it('formats calendar dates and summary lines cleanly', () => {
     expect(formatLocalDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+    expect(formatDueDate('2026-12-20')).toBe('20/12/2026');
+    expect(
+      formatTaskSummary({ total: 4, completed: 1, incomplete: 3, overdue: 1, dueToday: 1 }),
+    ).toBe('3 to do, 1 overdue');
+    expect(
+      formatTaskSummary({ total: 2, completed: 0, incomplete: 2, overdue: 0, dueToday: 1 }),
+    ).toBe('2 to do');
   });
 
   it('marks only incomplete past tasks as overdue', () => {
@@ -63,21 +72,20 @@ describe('date helpers', () => {
     });
   });
 
-  it('groups tasks into overdue, today, tomorrow, upcoming, and earlier sections', () => {
+  it('groups tasks into earlier, today, tomorrow, and later keeping completed tasks in date order', () => {
     const list = [
-      task({ id: 'over', dueDate: '2026-12-19', completed: false }),
       task({ id: 'past-done', dueDate: '2026-12-18', completed: true }),
+      task({ id: 'over', dueDate: '2026-12-19', completed: false }),
       task({ id: 'today', dueDate: '2026-12-20' }),
       task({ id: 'tomorrow', dueDate: '2026-12-21' }),
       task({ id: 'later', dueDate: '2026-12-25' }),
     ];
     expect(groupByDueDate(list, '2026-12-20').map((s) => [s.key, s.data.map((t) => t.id)])).toEqual(
       [
-        ['overdue', ['over']],
+        ['earlier', ['past-done', 'over']],
         ['today', ['today']],
         ['tomorrow', ['tomorrow']],
-        ['upcoming', ['later']],
-        ['earlier', ['past-done']],
+        ['later', ['later']],
       ],
     );
   });

@@ -25,6 +25,7 @@ export interface TasksState {
 export const createTasksStore = (repository: TaskRepository, cache: TaskCache) =>
   createStore<TasksState>()((set, get) => {
     let currentUserId: string | null = null;
+    let activeStop: (() => void) | null = null;
 
     const requireUserId = () => {
       if (!currentUserId) {
@@ -52,6 +53,7 @@ export const createTasksStore = (repository: TaskRepository, cache: TaskCache) =
       setFilter: (filter) => set((state) => ({ filter: { ...state.filter, ...filter } })),
       clearFilter: () => set({ filter: DEFAULT_FILTER }),
       start: (userId) => {
+        activeStop?.();
         let active = true;
         let hasLiveTasks = false;
         currentUserId = userId;
@@ -74,11 +76,18 @@ export const createTasksStore = (repository: TaskRepository, cache: TaskCache) =
           },
         );
 
-        return () => {
+        const stop = () => {
+          if (!active) return;
           active = false;
           if (currentUserId === userId) currentUserId = null;
+          if (activeStop === stop) activeStop = null;
           unsubscribe();
           set({ tasks: [], filter: DEFAULT_FILTER, status: 'idle' });
+        };
+
+        activeStop = stop;
+        return () => {
+          activeStop?.();
         };
       },
       create: (input) => runWrite((userId) => repository.create(userId, input)),
