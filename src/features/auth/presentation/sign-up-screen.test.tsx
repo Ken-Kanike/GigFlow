@@ -40,16 +40,38 @@ describe('SignUpScreen', () => {
     expect(onSignUp).not.toHaveBeenCalled();
   });
 
-  it('submits trimmed email and password when valid', async () => {
+  it('submits trimmed name, email and password when valid', async () => {
     const { onSignUp } = await renderSignUp();
 
+    await fireEvent.changeText(screen.getByLabelText('Name'), '  Ana Silva ');
     await fireEvent.changeText(screen.getByLabelText('Email'), '  worker@example.com ');
     await fireEvent.changeText(screen.getByLabelText('Password'), 'password123');
     await fireEvent.changeText(screen.getByLabelText('Confirm password'), 'password123');
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() => {
-      expect(onSignUp).toHaveBeenCalledWith('worker@example.com', 'password123');
+      expect(onSignUp).toHaveBeenCalledWith({
+        name: 'Ana Silva',
+        email: 'worker@example.com',
+        password: 'password123',
+      });
+    });
+  });
+
+  it('allows an empty name', async () => {
+    const { onSignUp } = await renderSignUp();
+
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'worker@example.com');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'password123');
+    await fireEvent.changeText(screen.getByLabelText('Confirm password'), 'password123');
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+
+    await waitFor(() => {
+      expect(onSignUp).toHaveBeenCalledWith({
+        name: '',
+        email: 'worker@example.com',
+        password: 'password123',
+      });
     });
   });
 

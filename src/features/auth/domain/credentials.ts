@@ -6,6 +6,8 @@ const emailSchema = z
   .min(1, 'Enter your email address.')
   .email('Enter a valid email address.');
 
+export const nameSchema = z.string().trim().max(50, 'Name must be 50 characters or less.');
+
 export const signInSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Enter your password.'),
@@ -13,6 +15,7 @@ export const signInSchema = z.object({
 
 export const signUpSchema = z
   .object({
+    name: nameSchema,
     email: emailSchema,
     password: z.string().min(8, 'Password must be at least 8 characters.'),
     confirmPassword: z.string().min(1, 'Confirm your password.'),

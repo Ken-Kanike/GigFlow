@@ -5,23 +5,30 @@ import { lightTheme } from '@/core/theme/theme';
 
 import { SettingsScreen } from './settings-screen';
 
+async function renderSettings(overrides: { name?: string } = {}) {
+  const props = {
+    name: overrides.name ?? '',
+    email: 'worker@example.com',
+    assistantStatus: 'No keys added',
+    appearance: 'system' as const,
+    appVersion: '1.0.0',
+    onChangeAppearance: jest.fn().mockResolvedValue(undefined),
+    onSignOut: jest.fn().mockResolvedValue(undefined),
+    onOpenProfile: jest.fn(),
+    onOpenAssistantSetup: jest.fn(),
+    onError: jest.fn(),
+  };
+  await render(
+    <PaperProvider theme={lightTheme}>
+      <SettingsScreen {...props} />
+    </PaperProvider>,
+  );
+  return props;
+}
+
 describe('SettingsScreen', () => {
   it('shows email, app version, appearance choices, and sign-out action', async () => {
-    const onChangeAppearance = jest.fn().mockResolvedValue(undefined);
-    const onSignOut = jest.fn().mockResolvedValue(undefined);
-
-    await render(
-      <PaperProvider theme={lightTheme}>
-        <SettingsScreen
-          email="worker@example.com"
-          appearance="system"
-          appVersion="1.0.0"
-          onChangeAppearance={onChangeAppearance}
-          onSignOut={onSignOut}
-          onError={jest.fn()}
-        />
-      </PaperProvider>,
-    );
+    const { onChangeAppearance, onSignOut } = await renderSettings();
 
     expect(screen.getByText('worker@example.com')).toBeTruthy();
     expect(screen.getByText('Version 1.0.0')).toBeTruthy();
@@ -33,5 +40,25 @@ describe('SettingsScreen', () => {
     await waitFor(() => {
       expect(onSignOut).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('shows the name above the email when a name is set', async () => {
+    await renderSettings({ name: 'Ana Silva' });
+    expect(screen.getByText('Ana Silva')).toBeTruthy();
+    expect(screen.getByText('worker@example.com')).toBeTruthy();
+  });
+
+  it('opens the profile from the profile card', async () => {
+    const { onOpenProfile } = await renderSettings();
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit profile' }));
+    expect(onOpenProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the AI keys row with its status and opens setup', async () => {
+    const { onOpenAssistantSetup } = await renderSettings();
+    expect(screen.getByText('AI assistant')).toBeTruthy();
+    expect(screen.getByText('No keys added')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'AI keys' }));
+    expect(onOpenAssistantSetup).toHaveBeenCalledTimes(1);
   });
 });

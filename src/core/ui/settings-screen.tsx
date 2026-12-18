@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Icon, Text } from 'react-native-paper';
+import { Icon, Text } from 'react-native-paper';
 
 import { toAppError } from '@/core/errors/app-error';
 import type { AppearanceMode } from '@/core/theme/appearance-store';
 import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
 
-import { Card, HeroArt } from './primitives';
+import { Avatar } from './avatar';
+import { Card } from './primitives';
+import { SettingsRow } from './settings-row';
 import { SegmentedControl, type SegmentOption } from './segmented-control';
 
 const APPEARANCE_OPTIONS: SegmentOption<AppearanceMode>[] = [
@@ -16,20 +18,28 @@ const APPEARANCE_OPTIONS: SegmentOption<AppearanceMode>[] = [
 ];
 
 interface SettingsScreenProps {
+  name: string;
   email: string;
+  assistantStatus: string;
   appearance: AppearanceMode;
   appVersion: string;
   onChangeAppearance: (mode: AppearanceMode) => Promise<void>;
   onSignOut: () => Promise<void>;
+  onOpenProfile: () => void;
+  onOpenAssistantSetup: () => void;
   onError: (message: string) => void;
 }
 
 export function SettingsScreen({
+  name,
   email,
+  assistantStatus,
   appearance,
   appVersion,
   onChangeAppearance,
   onSignOut,
+  onOpenProfile,
+  onOpenAssistantSetup,
   onError,
 }: SettingsScreenProps) {
   const theme = useAppTheme();
@@ -51,19 +61,35 @@ export function SettingsScreen({
   return (
     <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
       <View style={styles.container}>
-        <Card style={styles.profile}>
-          <View style={styles.avatar}>
-            <HeroArt />
-            <Text variant="titleLarge" style={{ color: theme.brand.onGradient }}>
-              {email.charAt(0).toUpperCase()}
-            </Text>
-          </View>
-          <View style={styles.flex}>
-            <Text variant="bodySmall" style={muted}>
-              Signed in as
-            </Text>
-            <Text variant="titleSmall">{email}</Text>
-          </View>
+        <Card style={styles.clip}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Edit profile"
+            onPress={onOpenProfile}
+            style={({ pressed }) => [
+              styles.profile,
+              pressed && { backgroundColor: theme.surfaces.pressed },
+            ]}
+          >
+            <Avatar label={name || email} />
+            <View style={styles.flex}>
+              {name ? (
+                <>
+                  <Text variant="titleMedium" numberOfLines={1}>
+                    {name}
+                  </Text>
+                  <Text variant="bodySmall" style={muted} numberOfLines={1} ellipsizeMode="middle">
+                    {email}
+                  </Text>
+                </>
+              ) : (
+                <Text variant="titleSmall" numberOfLines={1} ellipsizeMode="middle">
+                  {email}
+                </Text>
+              )}
+            </View>
+            <Icon source="chevron-right" size={22} color={theme.colors.onSurfaceVariant} />
+          </Pressable>
         </Card>
 
         <View style={styles.section}>
@@ -80,28 +106,31 @@ export function SettingsScreen({
 
         <View style={styles.section}>
           <Text variant="titleSmall" style={muted}>
+            AI assistant
+          </Text>
+          <Card style={styles.clip}>
+            <SettingsRow
+              icon="robot-outline"
+              title="AI keys"
+              subtitle={assistantStatus}
+              showChevron
+              onPress={onOpenAssistantSetup}
+            />
+          </Card>
+        </View>
+
+        <View style={styles.section}>
+          <Text variant="titleSmall" style={muted}>
             Account
           </Text>
           <Card style={styles.clip}>
-            <Pressable
-              accessibilityRole="button"
-              aria-busy={signingOut}
-              disabled={signingOut}
+            <SettingsRow
+              icon="logout"
+              title="Sign out"
+              tone="danger"
+              busy={signingOut}
               onPress={() => void handleSignOut()}
-              style={({ pressed }) => [
-                styles.row,
-                pressed && { backgroundColor: theme.surfaces.pressed },
-              ]}
-            >
-              {signingOut ? (
-                <ActivityIndicator size={22} color={theme.colors.error} />
-              ) : (
-                <Icon source="logout" size={22} color={theme.colors.error} />
-              )}
-              <Text variant="titleMedium" style={[styles.flex, { color: theme.colors.error }]}>
-                Sign out
-              </Text>
-            </Pressable>
+            />
           </Card>
         </View>
 
@@ -135,27 +164,12 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     padding: spacing.lg,
   },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   section: {
     gap: spacing.sm,
   },
   clip: {
     overflow: 'hidden',
     borderRadius: radius.card,
-  },
-  row: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
   },
   version: {
     textAlign: 'center',

@@ -1,6 +1,8 @@
 export interface AuthUser {
   id: string;
   email: string;
+  /** Empty when the user has not set a display name. */
+  name: string;
 }
 
 export interface AuthRepository {
@@ -9,4 +11,5 @@ export interface AuthRepository {
   signUp(email: string, password: string): Promise<void>;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  updateName(name: string): Promise<void>;
 }
