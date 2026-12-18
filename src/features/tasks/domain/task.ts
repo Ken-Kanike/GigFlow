@@ -34,6 +34,22 @@ export interface TaskSummary {
   dueToday: number;
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
 
 export function formatLocalDate(date: Date): string {
@@ -43,24 +59,34 @@ export function formatLocalDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function formatDueDate(dueDate: string): string {
-  const parts = dueDate.split('-');
-  if (parts.length !== 3) return dueDate;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
-}
-
 export function formatTaskSummary(summary: TaskSummary): string {
   return summary.overdue > 0
     ? `${summary.incomplete} to do, ${summary.overdue} overdue`
     : `${summary.incomplete} to do`;
 }
 
-function addDays(dateStr: string, days: number): string {
+export function addDays(dateStr: string, days: number): string {
   const parts = dateStr.split('-').map(Number);
   const year = parts[0] ?? 1970;
   const month = parts[1] ?? 1;
   const day = parts[2] ?? 1;
   return formatLocalDate(new Date(year, month - 1, day + days));
+}
+
+export function formatDueDate(dueDate: string, today: string): string {
+  if (dueDate === today) return 'Today';
+  if (dueDate === addDays(today, 1)) return 'Tomorrow';
+  if (dueDate === addDays(today, -1)) return 'Yesterday';
+
+  const [year, month, day] = dueDate.split('-').map(Number);
+  if (year === undefined || month === undefined || day === undefined) return dueDate;
+  const date = new Date(year, month - 1, day);
+  const weekday = WEEKDAYS[date.getDay()];
+  const monthName = MONTHS[date.getMonth()];
+  if (!weekday || !monthName) return dueDate;
+
+  const short = `${weekday}, ${date.getDate()} ${monthName}`;
+  return dueDate.slice(0, 4) === today.slice(0, 4) ? short : `${short} ${date.getFullYear()}`;
 }
 
 export function isOverdue(task: Pick<Task, 'dueDate' | 'completed'>, today: string): boolean {

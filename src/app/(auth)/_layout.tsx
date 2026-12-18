@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { GlassBackground } from '@/core/ui/glass-background';
+import { AppBackground } from '@/core/ui/primitives';
 
 export const unstable_settings = {
   anchor: 'sign-in',
@@ -8,16 +8,11 @@ export const unstable_settings = {
 
 export default function AuthLayout() {
   return (
-    <GlassBackground>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: 'transparent' },
-        }}
-      >
+    <AppBackground>
+      <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
         <Stack.Screen name="sign-up" options={{ title: 'Create account' }} />
       </Stack>
-    </GlassBackground>
+    </AppBackground>
   );
 }

@@ -1,0 +1,18 @@
+/* Browsers paint their own background on autofilled inputs. Delay it so the theme color stays. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  transition: background-color 600000s 0s;
+  -webkit-text-fill-color: currentcolor;
+}
+
+*:focus-visible {
+  outline: 2px solid #3b9be8;
+  outline-offset: 2px;
+}
+
+/* Text fields already draw their own focus border. */
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}

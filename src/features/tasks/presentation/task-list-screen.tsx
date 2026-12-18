@@ -3,12 +3,10 @@ import { SectionList, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { toAppError } from '@/core/errors/app-error';
-import { radius, spacing, useAppTheme } from '@/core/theme/theme';
-import { GlassCard, GradientButton } from '@/core/ui/glass-background';
+import { layout, spacing, useAppTheme } from '@/core/theme/theme';
 import { ScreenContainer } from '@/core/ui/screen-container';
 
 import {
-  formatTaskSummary,
   groupByDueDate,
   selectVisibleTasks,
   summarize,
@@ -18,6 +16,7 @@ import {
 import { TaskCard } from './task-card';
 import { TaskEmptyState, TaskLoadingPlaceholders } from './task-empty-state';
 import { TaskFilterBar } from './task-filter-bar';
+import { TaskSummaryCard } from './task-summary-card';
 import type { TasksState } from './tasks-store';
 
 interface TaskListScreenProps {
@@ -55,8 +54,6 @@ export function TaskListScreen({
   const visibleTasks = selectVisibleTasks(tasks, filter);
   const sections = groupByDueDate(visibleTasks, today);
   const summary = summarize(tasks, today);
-  const summaryText = formatTaskSummary(summary);
-  const progressRatio = summary.total > 0 ? summary.completed / summary.total : 0;
 
   const handleToggle = async (task: Task) => {
     if (readOnly || busyIds[task.id]) return;
@@ -74,167 +71,100 @@ export function TaskListScreen({
     }
   };
 
+  if (tasks.length === 0) {
+    return (
+      <ScreenContainer>
+        {status === 'error' ? (
+          <TaskEmptyState
+            icon="cloud-off-outline"
+            title="Couldn't load your tasks"
+            message="Check your connection and try again."
+            actionLabel="Try again"
+            onAction={onRetry}
+          />
+        ) : status === 'ready' ? (
+          <TaskEmptyState
+            icon="clipboard-check-outline"
+            title="No tasks yet"
+            message="Add your first gig to get started."
+            actionLabel="Add a task"
+            onAction={onCreateTask}
+            actionDisabled={readOnly}
+          />
+        ) : (
+          <TaskLoadingPlaceholders />
+        )}
+      </ScreenContainer>
+    );
+  }
+
   return (
-    <ScreenContainer style={styles.screen}>
-      {status === 'loading' && tasks.length === 0 ? (
-        <TaskLoadingPlaceholders />
-      ) : status === 'error' && tasks.length === 0 ? (
+    <SectionList
+      sections={sections}
+      keyExtractor={(item) => item.id}
+      stickySectionHeadersEnabled={false}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.listContent}
+      ListHeaderComponent={
+        <View style={styles.header}>
+          <TaskSummaryCard summary={summary} />
+          <TaskFilterBar filter={filter} summary={summary} onChangeFilter={onChangeFilter} />
+        </View>
+      }
+      ListEmptyComponent={
         <TaskEmptyState
-          icon="cloud-off-outline"
-          message="We couldn't load your tasks. Check your connection and try again."
-          actionLabel="Try again"
-          onAction={onRetry}
+          icon="filter-off-outline"
+          title="No matches"
+          message="No tasks match these filters."
+          actionLabel="Clear filters"
+          onAction={onClearFilter}
         />
-      ) : tasks.length === 0 ? (
-        <TaskEmptyState
-          icon="clipboard-text-outline"
-          message="No tasks yet. Add your first gig to get started."
-          actionLabel="New task"
-          onAction={onCreateTask}
-          actionDisabled={readOnly}
-        />
-      ) : (
-        <SectionList
-          sections={sections}
-          keyExtractor={(item) => item.id}
-          stickySectionHeadersEnabled={false}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-          ListHeaderComponent={
-            <View style={styles.header}>
-              <GlassCard featured style={styles.heroCard}>
-                <View style={styles.heroTop}>
-                  <View style={styles.heroText}>
-                    <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                      Today&apos;s gig progress
-                    </Text>
-                    <Text variant="titleLarge">{summaryText}</Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.countPill,
-                      {
-                        backgroundColor: theme.colors.primaryContainer,
-                        borderColor: theme.glass.borderStrong,
-                      },
-                    ]}
-                  >
-                    <Text variant="labelMedium" style={{ color: theme.colors.onPrimaryContainer }}>
-                      {summary.completed}/{summary.total} done
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={[styles.progressTrack, { backgroundColor: theme.glass.border }]}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      {
-                        width: `${Math.round(progressRatio * 100)}%`,
-                        backgroundColor: theme.colors.primary,
-                      },
-                    ]}
-                  />
-                </View>
-              </GlassCard>
-
-              <TaskFilterBar filter={filter} onChangeFilter={onChangeFilter} />
-            </View>
-          }
-          ListEmptyComponent={
-            <TaskEmptyState
-              icon="filter-off-outline"
-              message="No tasks match these filters."
-              actionLabel="Clear filters"
-              onAction={onClearFilter}
-            />
-          }
-          renderSectionHeader={({ section }) => (
-            <Text
-              variant="titleSmall"
-              style={[styles.sectionHeader, { color: theme.colors.onSurfaceVariant }]}
-            >
-              {section.title}
-            </Text>
-          )}
-          renderItem={({ item }) => (
-            <View style={styles.cardSpacing}>
-              <TaskCard
-                task={item}
-                today={today}
-                disabled={readOnly || Boolean(busyIds[item.id])}
-                onPress={() => onOpenTask(item.id)}
-                onToggleCompleted={() => void handleToggle(item)}
-              />
-            </View>
-          )}
+      }
+      renderSectionHeader={({ section }) => (
+        <View style={styles.sectionHeader}>
+          <Text variant="titleMedium" accessibilityRole="header">
+            {section.title}
+          </Text>
+          <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+            {section.data.length === 1 ? '1 task' : `${section.data.length} tasks`}
+          </Text>
+        </View>
+      )}
+      renderItem={({ item, index, section }) => (
+        <TaskCard
+          task={item}
+          today={today}
+          first={index === 0}
+          last={index === section.data.length - 1}
+          disabled={readOnly}
+          busy={Boolean(busyIds[item.id])}
+          onPress={() => onOpenTask(item.id)}
+          onToggleCompleted={() => void handleToggle(item)}
         />
       )}
-
-      <GradientButton
-        icon="plus"
-        label="New task"
-        onPress={onCreateTask}
-        disabled={readOnly}
-        style={styles.fab}
-      />
-    </ScreenContainer>
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    position: 'relative',
-  },
-  header: {
-    gap: spacing.md,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-  },
-  heroCard: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  heroTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  heroText: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  countPill: {
-    borderRadius: radius.badge,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  progressTrack: {
-    height: 8,
-    borderRadius: radius.badge,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: radius.badge,
-  },
   listContent: {
     flexGrow: 1,
-    paddingBottom: 96,
+    width: '100%',
+    maxWidth: layout.maxWidth,
+    alignSelf: 'center',
+    paddingHorizontal: layout.screenPadding,
+    paddingBottom: spacing.xl,
+  },
+  header: {
+    gap: spacing.lg,
+    paddingTop: spacing.xs,
   },
   sectionHeader: {
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  cardSpacing: {
-    marginBottom: spacing.sm,
-  },
-  fab: {
-    position: 'absolute',
-    right: spacing.lg,
-    bottom: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.sm,
+    paddingHorizontal: spacing.xs,
   },
 });

@@ -1,16 +1,29 @@
-import { type ReactNode, type RefObject, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, HelperText, Text, TextInput, type TextInputProps } from 'react-native-paper';
+import { StatusBar } from 'expo-status-bar';
+import type { ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { Button, Icon, Text } from 'react-native-paper';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { layout, radius, spacing, useAppTheme } from '@/core/theme/theme';
-import { BrandMark, GlassBackground, GlassCard, GradientButton } from '@/core/ui/glass-background';
+import { AppBackground, GradientButton } from '@/core/ui/primitives';
+
+import { BrandPanel } from './brand-panel';
 
 interface AuthScreenShellProps {
   title: string;
+  subtitle: string;
   submitLabel: string;
   submitError: string | null;
   submitting: boolean;
   onSubmit: () => void;
+  switchPrompt: string;
   switchLabel: string;
   onSwitch: () => void;
   children: ReactNode;
@@ -18,140 +31,97 @@ interface AuthScreenShellProps {
 
 export function AuthScreenShell({
   title,
+  subtitle,
   submitLabel,
   submitError,
   submitting,
   onSubmit,
+  switchPrompt,
   switchLabel,
   onSwitch,
   children,
 }: AuthScreenShellProps) {
   const theme = useAppTheme();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const wide = width >= layout.wideBreakpoint;
+  const muted = { color: theme.colors.onSurfaceVariant };
+  const sheetColors = {
+    backgroundColor: theme.colors.background,
+    paddingBottom: insets.bottom + spacing.xl,
+  };
 
   return (
-    <GlassBackground>
+    <AppBackground>
+      <StatusBar style="light" />
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={[styles.flex, wide && styles.row]}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
+        {wide ? <BrandPanel wide /> : null}
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          style={styles.flex}
+          contentContainerStyle={[styles.scrollContent, wide && styles.centered]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.container}>
-            <View style={styles.brandBlock}>
-              <BrandMark size={84} />
-              <Text variant="displaySmall" style={styles.brandTitle}>
-                GigFlow
-              </Text>
-              <Text
-                variant="bodyLarge"
-                style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
-              >
-                Plan your gigs. Finish on time.
-              </Text>
-            </View>
-
-            <GlassCard featured style={styles.card}>
-              <Text variant="titleLarge">{title}</Text>
-
-              <View style={styles.fields}>{children}</View>
-
-              {submitError ? (
-                <Text
-                  variant="bodyMedium"
-                  accessibilityRole="alert"
-                  style={{ color: theme.colors.error }}
-                >
-                  {submitError}
+          {wide ? null : <BrandPanel />}
+          <View style={[styles.sheet, !wide && styles.sheetOverlap, sheetColors]}>
+            <View style={styles.form}>
+              <View style={styles.heading}>
+                <Text variant="headlineMedium" accessibilityRole="header">
+                  {title}
                 </Text>
-              ) : null}
+                <Text variant="bodyMedium" style={muted}>
+                  {subtitle}
+                </Text>
+              </View>
+
+              {children}
+
+              {submitError ? <SubmitError message={submitError} /> : null}
 
               <GradientButton
                 label={submitLabel}
                 onPress={onSubmit}
                 loading={submitting}
                 disabled={submitting}
+                style={styles.submit}
               />
 
-              <Button
-                mode="text"
-                onPress={onSwitch}
-                disabled={submitting}
-                contentStyle={styles.buttonContent}
-              >
-                {switchLabel}
-              </Button>
-            </GlassCard>
+              <View style={styles.switchRow}>
+                <Text variant="bodyMedium" style={muted}>
+                  {switchPrompt}
+                </Text>
+                <Button
+                  mode="text"
+                  compact
+                  onPress={onSwitch}
+                  disabled={submitting}
+                  contentStyle={styles.switchButton}
+                >
+                  {switchLabel}
+                </Button>
+              </View>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </GlassBackground>
+    </AppBackground>
   );
 }
 
-export interface AuthFieldHandle {
-  focus: () => void;
-}
-
-interface AuthTextFieldProps extends Omit<TextInputProps, 'mode' | 'outlineStyle' | 'error'> {
-  inputRef?: RefObject<AuthFieldHandle | null>;
-  errorMessage?: string;
-  isPassword?: boolean;
-}
-
-export function AuthTextField({
-  inputRef,
-  errorMessage,
-  isPassword = false,
-  accessibilityLabel,
-  label,
-  ...props
-}: AuthTextFieldProps) {
-  const theme = useAppTheme();
-  const [hidden, setHidden] = useState(true);
-  const resolvedLabel = accessibilityLabel ?? (typeof label === 'string' ? label : undefined);
-
+function SubmitError({ message }: { message: string }) {
+  const { colors } = useAppTheme();
   return (
-    <View style={styles.fieldWrapper}>
-      {typeof label === 'string' ? (
-        <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-          {label}
-        </Text>
-      ) : null}
-      <TextInput
-        ref={(node: AuthFieldHandle | null) => {
-          if (inputRef) {
-            inputRef.current = node;
-          }
-        }}
-        placeholder={typeof label === 'string' ? label : undefined}
-        placeholderTextColor={theme.colors.onSurfaceVariant}
-        accessibilityLabel={resolvedLabel}
-        mode="outlined"
-        outlineColor={theme.glass.border}
-        activeOutlineColor={theme.colors.primary}
-        outlineStyle={{ borderRadius: radius.input }}
-        style={{ backgroundColor: theme.glass.inputBg }}
-        error={Boolean(errorMessage)}
-        secureTextEntry={isPassword && hidden}
-        right={
-          isPassword ? (
-            <TextInput.Icon
-              icon={hidden ? 'eye-outline' : 'eye-off-outline'}
-              accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
-              onPress={() => setHidden((prev) => !prev)}
-            />
-          ) : undefined
-        }
-        {...props}
-      />
-      {errorMessage ? (
-        <HelperText type="error" visible padding="none">
-          {errorMessage}
-        </HelperText>
-      ) : null}
+    <View
+      accessibilityRole="alert"
+      style={[styles.error, { backgroundColor: colors.errorContainer }]}
+    >
+      <Icon source="alert-circle" size={20} color={colors.onErrorContainer} />
+      <Text variant="bodyMedium" style={[styles.flex, { color: colors.onErrorContainer }]}>
+        {message}
+      </Text>
     </View>
   );
 }
@@ -160,40 +130,53 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  row: {
+    flexDirection: 'row',
+  },
   scrollContent: {
     flexGrow: 1,
+  },
+  centered: {
     justifyContent: 'center',
+  },
+  sheet: {
     alignItems: 'center',
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xxl,
   },
-  container: {
+  sheetOverlap: {
+    flexGrow: 1,
+    marginTop: -radius.hero,
+    borderTopLeftRadius: radius.hero,
+    borderTopRightRadius: radius.hero,
+  },
+  form: {
     width: '100%',
-    maxWidth: layout.maxWidth,
-    gap: spacing.xl,
+    maxWidth: layout.formMaxWidth,
+    gap: spacing.lg,
   },
-  brandBlock: {
+  heading: {
+    gap: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  error: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.control,
   },
-  brandTitle: {
-    textAlign: 'center',
+  submit: {
+    minHeight: 52,
     marginTop: spacing.xs,
   },
-  subtitle: {
-    textAlign: 'center',
+  switchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  card: {
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  fields: {
-    gap: spacing.md,
-  },
-  fieldWrapper: {
-    gap: spacing.xs,
-  },
-  buttonContent: {
+  switchButton: {
     minHeight: layout.minTouchTarget,
   },
 });

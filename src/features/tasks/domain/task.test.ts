@@ -40,13 +40,21 @@ it('sorts by due date, then priority, and applies both filters', () => {
 describe('date helpers', () => {
   it('formats calendar dates and summary lines cleanly', () => {
     expect(formatLocalDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
-    expect(formatDueDate('2026-12-20')).toBe('20/12/2026');
     expect(
       formatTaskSummary({ total: 4, completed: 1, incomplete: 3, overdue: 1, dueToday: 1 }),
     ).toBe('3 to do, 1 overdue');
     expect(
       formatTaskSummary({ total: 2, completed: 0, incomplete: 2, overdue: 0, dueToday: 1 }),
     ).toBe('2 to do');
+  });
+
+  it('names nearby due dates and adds the year only when it differs', () => {
+    expect(formatDueDate('2026-12-20', '2026-12-20')).toBe('Today');
+    expect(formatDueDate('2026-12-21', '2026-12-20')).toBe('Tomorrow');
+    expect(formatDueDate('2026-12-19', '2026-12-20')).toBe('Yesterday');
+    expect(formatDueDate('2026-12-25', '2026-12-20')).toBe('Fri, 25 Dec');
+    expect(formatDueDate('2027-01-02', '2026-12-20')).toBe('Sat, 2 Jan 2027');
+    expect(formatDueDate('2027-01-01', '2026-12-31')).toBe('Tomorrow');
   });
 
   it('marks only incomplete past tasks as overdue', () => {

@@ -2,10 +2,11 @@ import { StyleSheet, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 
 import { radius, spacing, useAppTheme } from '@/core/theme/theme';
-import { GlassCard, GradientButton } from '@/core/ui/glass-background';
+import { Card, GradientButton } from '@/core/ui/primitives';
 
 interface TaskEmptyStateProps {
   icon: string;
+  title: string;
   message: string;
   actionLabel: string;
   onAction: () => void;
@@ -14,6 +15,7 @@ interface TaskEmptyStateProps {
 
 export function TaskEmptyState({
   icon,
+  title,
   message,
   actionLabel,
   onAction,
@@ -22,83 +24,105 @@ export function TaskEmptyState({
   const theme = useAppTheme();
 
   return (
-    <View style={styles.emptyWrapper}>
-      <GlassCard featured style={styles.emptyCard}>
-        <View
-          style={[
-            styles.iconCircle,
-            {
-              backgroundColor: theme.colors.primaryContainer,
-              borderColor: theme.glass.borderStrong,
-            },
-          ]}
-        >
-          <Icon source={icon} size={32} color={theme.colors.primary} />
-        </View>
+    <View style={styles.empty}>
+      <View style={[styles.iconCircle, { backgroundColor: theme.colors.primaryContainer }]}>
+        <Icon source={icon} size={40} color={theme.colors.primary} />
+      </View>
+      <View style={styles.emptyText}>
+        <Text variant="titleLarge" style={styles.centerText}>
+          {title}
+        </Text>
         <Text
-          variant="bodyLarge"
-          style={[styles.emptyMessage, { color: theme.colors.onSurfaceVariant }]}
+          variant="bodyMedium"
+          style={[styles.centerText, { color: theme.colors.onSurfaceVariant }]}
         >
           {message}
         </Text>
-        <GradientButton label={actionLabel} onPress={onAction} disabled={actionDisabled} />
-      </GlassCard>
+      </View>
+      <GradientButton label={actionLabel} onPress={onAction} disabled={actionDisabled} />
     </View>
   );
 }
 
 export function TaskLoadingPlaceholders() {
   const theme = useAppTheme();
+  const bar = { backgroundColor: theme.colors.surfaceVariant };
 
   return (
-    <View accessibilityLabel="Loading tasks" style={styles.loadingList}>
-      {[0, 1, 2].map((index) => (
-        <GlassCard key={index} style={styles.placeholderCard}>
-          <View style={[styles.titleBar, { backgroundColor: theme.glass.border }]} />
-          <View style={[styles.metaBar, { backgroundColor: theme.glass.border }]} />
-        </GlassCard>
-      ))}
+    <View accessible accessibilityLabel="Loading tasks" aria-busy style={styles.loading}>
+      <View style={[styles.heroBar, bar]} />
+      <View style={[styles.filterBar, bar]} />
+      <Card>
+        {[0, 1, 2, 3].map((index) => (
+          <View key={index} style={styles.loadingRow}>
+            <View style={[styles.circleBar, bar]} />
+            <View style={styles.loadingText}>
+              <View style={[styles.titleBar, bar]} />
+              <View style={[styles.metaBar, bar]} />
+            </View>
+          </View>
+        ))}
+      </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  emptyWrapper: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingVertical: spacing.xl,
-  },
-  emptyCard: {
+  empty: {
+    flexGrow: 1,
     alignItems: 'center',
-    padding: spacing.xl,
-    gap: spacing.md,
+    justifyContent: 'center',
+    gap: spacing.xl,
+    paddingVertical: spacing.xxl,
+    paddingHorizontal: spacing.lg,
   },
   iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 1,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyMessage: {
+  emptyText: {
+    maxWidth: 320,
+    gap: spacing.xs,
+  },
+  centerText: {
     textAlign: 'center',
   },
-  loadingList: {
-    gap: spacing.md,
-    paddingTop: spacing.md,
+  loading: {
+    gap: spacing.lg,
+    paddingTop: spacing.xs,
   },
-  placeholderCard: {
+  heroBar: {
+    height: 176,
+    borderRadius: radius.hero,
+  },
+  filterBar: {
+    height: 50,
+    borderRadius: radius.control,
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
     padding: spacing.lg,
+  },
+  circleBar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+  },
+  loadingText: {
+    flex: 1,
     gap: spacing.sm,
   },
   titleBar: {
-    height: 18,
+    height: 16,
     width: '72%',
     borderRadius: radius.badge,
   },
   metaBar: {
-    height: 14,
+    height: 12,
     width: '40%',
     borderRadius: radius.badge,
   },

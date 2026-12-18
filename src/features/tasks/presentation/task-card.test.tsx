@@ -32,14 +32,16 @@ describe('TaskCard', () => {
 
     expect(screen.getByText('Deliver parcel')).toBeTruthy();
     expect(screen.getByText('Gate 4 entrance')).toBeTruthy();
-    expect(screen.getByText('20/12/2026')).toBeTruthy();
+    expect(screen.getByText('Today')).toBeTruthy();
     expect(screen.getByText('High')).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('Mark Deliver parcel as done'));
     expect(onToggleCompleted).toHaveBeenCalledTimes(1);
     expect(onPress).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Deliver parcel' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Deliver parcel. Today. High priority' }),
+    );
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
@@ -54,7 +56,7 @@ describe('TaskCard', () => {
         />
       </PaperProvider>,
     );
-    expect(screen.getByText('19/12/2026 · Overdue')).toBeTruthy();
+    expect(screen.getByText('Overdue · Yesterday')).toBeTruthy();
 
     await render(
       <PaperProvider theme={lightTheme}>

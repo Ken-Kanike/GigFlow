@@ -1,26 +1,25 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Snackbar, Text } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet } from 'react-native';
+import { Snackbar } from 'react-native-paper';
 import { useStore } from 'zustand';
 
 import { authStore, tasksStore } from '@/core/di/container';
 import { useIsOffline } from '@/core/network/use-is-offline';
-import { layout, spacing } from '@/core/theme/theme';
-import { BrandMark, GlassBackground, GlassIconButton } from '@/core/ui/glass-background';
+import { radius, spacing } from '@/core/theme/theme';
+import { AppHeader } from '@/core/ui/app-header';
 import { OfflineBanner } from '@/core/ui/offline-banner';
+import { AppBackground } from '@/core/ui/primitives';
 import { useSnackbarStore } from '@/core/ui/snackbar-store';
 
 export const unstable_settings = {
-  anchor: 'index',
+  anchor: '(tabs)',
 };
 
 export default function AppLayout() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const userId = useStore(authStore, (state) => state.user?.id);
   const message = useSnackbarStore((state) => state.message);
+  const messageId = useSnackbarStore((state) => state.id);
   const dismiss = useSnackbarStore((state) => state.dismiss);
   const isOffline = useIsOffline();
 
@@ -30,88 +29,46 @@ export default function AppLayout() {
   }, [userId]);
 
   return (
-    <GlassBackground>
-      <View style={styles.container}>
-        <Stack
-          screenOptions={{
-            contentStyle: { backgroundColor: 'transparent' },
-            header: ({ options, back, navigation }) => (
-              <View style={{ paddingTop: insets.top }}>
-                <View style={styles.headerOuter}>
-                  <View style={styles.headerInner}>
-                    <View style={styles.headerLeft}>
-                      {back ? (
-                        <GlassIconButton
-                          icon="chevron-left"
-                          accessibilityLabel="Back"
-                          accent
-                          onPress={navigation.goBack}
-                        />
-                      ) : (
-                        <BrandMark size={36} />
-                      )}
-                      <Text variant="headlineSmall" numberOfLines={1} style={styles.headerTitle}>
-                        {options.title ?? ''}
-                      </Text>
-                    </View>
-                    {options.headerRight ? options.headerRight({ canGoBack: Boolean(back) }) : null}
-                  </View>
-                </View>
-                <OfflineBanner visible={isOffline} />
-              </View>
-            ),
-          }}
-        >
-          <Stack.Screen
-            name="index"
-            options={{
-              title: 'My tasks',
-              headerRight: () => (
-                <GlassIconButton
-                  icon="cog-outline"
-                  accessibilityLabel="Settings"
-                  onPress={() => router.push('/settings')}
-                />
-              ),
-            }}
-          />
-          <Stack.Screen name="task/new" options={{ title: 'New task' }} />
-          <Stack.Screen name="task/[id]" options={{ title: 'Edit task' }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        </Stack>
+    <AppBackground>
+      <Stack
+        screenOptions={{
+          header: ({ options, navigation }) => (
+            <>
+              <AppHeader title={options.title ?? ''} onBack={navigation.goBack} />
+              <OfflineBanner visible={isOffline} />
+            </>
+          ),
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="task/new" options={{ title: 'New task' }} />
+        <Stack.Screen name="task/[id]" options={{ title: 'Edit task' }} />
+      </Stack>
 
-        <Snackbar visible={Boolean(message)} onDismiss={dismiss} duration={3000}>
-          {message ?? ''}
-        </Snackbar>
-      </View>
-    </GlassBackground>
+      <Snackbar
+        key={messageId}
+        visible={Boolean(message)}
+        onDismiss={dismiss}
+        duration={3000}
+        wrapperStyle={styles.snackbarWrapper}
+        style={styles.snackbar}
+      >
+        {message ?? ''}
+      </Snackbar>
+    </AppBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  headerOuter: {
+  snackbarWrapper: {
+    bottom: 72,
     alignItems: 'center',
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
   },
-  headerInner: {
+  snackbar: {
     width: '100%',
-    maxWidth: layout.maxWidth,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  headerLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  headerTitle: {
-    flex: 1,
+    maxWidth: 420,
+    marginHorizontal: 0,
+    borderRadius: radius.control,
   },
 });

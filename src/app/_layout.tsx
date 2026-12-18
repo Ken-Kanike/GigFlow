@@ -1,3 +1,5 @@
+import '@/core/theme/global.css';
+
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -35,8 +37,8 @@ export default function RootLayout() {
     colors: {
       ...(isDark ? DarkTheme.colors : DefaultTheme.colors),
       primary: theme.colors.primary,
-      background: 'transparent',
-      card: 'transparent',
+      background: theme.colors.background,
+      card: theme.colors.background,
       text: theme.colors.onSurface,
       border: 'transparent',
     },
@@ -63,12 +65,7 @@ export default function RootLayout() {
     <PaperProvider theme={theme}>
       <ThemeProvider value={navTheme}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: 'transparent' },
-          }}
-        >
+        <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected guard={status === 'signedIn'}>
             <Stack.Screen name="(app)" />
           </Stack.Protected>

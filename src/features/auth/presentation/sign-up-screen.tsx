@@ -3,9 +3,10 @@ import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { toAppError } from '@/core/errors/app-error';
+import { FormTextField, type TextFieldHandle } from '@/core/ui/form-text-field';
 
 import { type SignUpInput, signUpSchema } from '../domain/credentials';
-import { type AuthFieldHandle, AuthScreenShell, AuthTextField } from './auth-screen-shell';
+import { AuthScreenShell } from './auth-screen-shell';
 
 interface SignUpScreenProps {
   onSignUp: (email: string, password: string) => Promise<void>;
@@ -13,8 +14,8 @@ interface SignUpScreenProps {
 }
 
 export function SignUpScreen({ onSignUp, onSwitchToSignIn }: SignUpScreenProps) {
-  const passwordRef = useRef<AuthFieldHandle>(null);
-  const confirmRef = useRef<AuthFieldHandle>(null);
+  const passwordRef = useRef<TextFieldHandle>(null);
+  const confirmRef = useRef<TextFieldHandle>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
@@ -39,19 +40,23 @@ export function SignUpScreen({ onSignUp, onSwitchToSignIn }: SignUpScreenProps) 
   return (
     <AuthScreenShell
       title="Create account"
+      subtitle="Start organizing your gigs in a minute."
       submitLabel="Create account"
       submitError={submitError}
       submitting={isSubmitting}
       onSubmit={() => void handleSubmit(onSubmit)()}
-      switchLabel="Already have an account? Sign in"
+      switchPrompt="Already have an account?"
+      switchLabel="Sign in"
       onSwitch={onSwitchToSignIn}
     >
       <Controller
         control={control}
         name="email"
         render={({ field: { onChange, onBlur, value } }) => (
-          <AuthTextField
+          <FormTextField
             label="Email"
+            icon="email-outline"
+            placeholder="you@example.com"
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
@@ -72,9 +77,11 @@ export function SignUpScreen({ onSignUp, onSwitchToSignIn }: SignUpScreenProps) 
         control={control}
         name="password"
         render={({ field: { onChange, onBlur, value } }) => (
-          <AuthTextField
+          <FormTextField
             inputRef={passwordRef}
             label="Password"
+            icon="lock-outline"
+            hint="At least 8 characters"
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
@@ -95,9 +102,10 @@ export function SignUpScreen({ onSignUp, onSwitchToSignIn }: SignUpScreenProps) 
         control={control}
         name="confirmPassword"
         render={({ field: { onChange, onBlur, value } }) => (
-          <AuthTextField
+          <FormTextField
             inputRef={confirmRef}
             label="Confirm password"
+            icon="lock-check-outline"
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}

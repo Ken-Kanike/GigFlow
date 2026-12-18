@@ -12,6 +12,7 @@ describe('TaskFilterBar', () => {
       <PaperProvider theme={lightTheme}>
         <TaskFilterBar
           filter={{ status: 'all', priority: 'all' }}
+          summary={{ total: 4, completed: 1, incomplete: 3, overdue: 0, dueToday: 2 }}
           onChangeFilter={onChangeFilter}
         />
       </PaperProvider>,
