@@ -9,6 +9,8 @@ interface ChoiceChipProps {
   onPress: () => void;
   dotColor?: string;
   disabled?: boolean;
+  /** Use "button" for a chip that starts an action instead of choosing a value. */
+  role?: 'radio' | 'button';
 }
 
 export function ChoiceChip({
@@ -17,13 +19,14 @@ export function ChoiceChip({
   onPress,
   dotColor,
   disabled = false,
+  role = 'radio',
 }: ChoiceChipProps) {
   const theme = useAppTheme();
 
   return (
     <Pressable
-      accessibilityRole="radio"
-      aria-checked={selected}
+      accessibilityRole={role}
+      aria-checked={role === 'radio' ? selected : undefined}
       aria-disabled={disabled}
       disabled={disabled}
       hitSlop={spacing.xs}

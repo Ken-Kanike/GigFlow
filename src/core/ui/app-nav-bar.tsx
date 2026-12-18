@@ -15,7 +15,7 @@ export interface NavItem {
 }
 
 interface AppNavBarProps {
-  items: [NavItem, NavItem];
+  items: NavItem[];
   wide: boolean;
   createDisabled: boolean;
   onCreate: () => void;
@@ -25,13 +25,14 @@ interface AppNavBarProps {
 export function AppNavBar({ items, wide, createDisabled, onCreate }: AppNavBarProps) {
   const { surfaces } = useAppTheme();
   const insets = useSafeAreaInsets();
-  const [first, second] = items;
+  const middle = Math.ceil(items.length / 2);
   const create = (
     <GradientButton
       icon="plus"
       label="New task"
       onPress={onCreate}
       disabled={createDisabled}
+      iconOnly={!wide}
       style={wide ? styles.railCreate : styles.barCreate}
     />
   );
@@ -45,17 +46,22 @@ export function AppNavBar({ items, wide, createDisabled, onCreate }: AppNavBarPr
           <Text variant="titleLarge">GigFlow</Text>
         </View>
         {create}
-        <NavButton item={first} wide />
-        <NavButton item={second} wide />
+        {items.map((item) => (
+          <NavButton key={item.label} item={item} wide />
+        ))}
       </View>
     );
   }
 
   return (
     <View style={[styles.bar, colors, { paddingBottom: insets.bottom + spacing.sm }]}>
-      <NavButton item={first} />
+      {items.slice(0, middle).map((item) => (
+        <NavButton key={item.label} item={item} />
+      ))}
       {create}
-      <NavButton item={second} />
+      {items.slice(middle).map((item) => (
+        <NavButton key={item.label} item={item} />
+      ))}
     </View>
   );
 }
@@ -100,7 +106,9 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   barCreate: {
-    paddingHorizontal: spacing.xl - 4,
+    width: layout.minTouchTarget + spacing.sm,
+    paddingHorizontal: 0,
+    marginHorizontal: spacing.xs,
   },
   rail: {
     width: 240,

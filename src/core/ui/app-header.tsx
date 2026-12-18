@@ -7,6 +7,11 @@ import { layout, spacing, useAppTheme } from '@/core/theme/theme';
 
 import { IconButton } from './primitives';
 
+/** Height of the header, for keyboard offsets in screens that sit below it. */
+export function useAppHeaderHeight(): number {
+  return useSafeAreaInsets().top + layout.minTouchTarget + 2 * spacing.md;
+}
+
 interface AppHeaderProps {
   title: string;
   subtitle?: string;

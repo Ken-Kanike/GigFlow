@@ -33,6 +33,14 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 140
         }
+      ],
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "GigFlow uses the microphone when you speak to the assistant.",
+          "enableBackgroundPlayback": false
+        }
       ]
     ],
     "experiments": {

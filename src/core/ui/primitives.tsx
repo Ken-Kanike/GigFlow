@@ -50,6 +50,8 @@ interface GradientButtonProps {
   icon?: string;
   loading?: boolean;
   disabled?: boolean;
+  /** Shows only the icon. The label stays available to screen readers. */
+  iconOnly?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -59,6 +61,7 @@ export function GradientButton({
   icon,
   loading = false,
   disabled = false,
+  iconOnly = false,
   style,
 }: GradientButtonProps) {
   const { brand } = useAppTheme();
@@ -91,9 +94,11 @@ export function GradientButton({
       ) : icon ? (
         <Icon source={icon} size={20} color={brand.onGradient} />
       ) : null}
-      <Text variant="labelLarge" style={{ color: brand.onGradient }}>
-        {label}
-      </Text>
+      {iconOnly ? null : (
+        <Text variant="labelLarge" style={{ color: brand.onGradient }}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }

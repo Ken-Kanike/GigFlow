@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { Snackbar } from 'react-native-paper';
 import { useStore } from 'zustand';
 
-import { authStore, tasksStore } from '@/core/di/container';
+import { aiSettingsStore, assistantStore, authStore, tasksStore } from '@/core/di/container';
 import { useIsOffline } from '@/core/network/use-is-offline';
 import { radius, spacing } from '@/core/theme/theme';
 import { AppHeader } from '@/core/ui/app-header';
@@ -25,7 +25,13 @@ export default function AppLayout() {
 
   useEffect(() => {
     if (!userId) return;
-    return tasksStore.getState().start(userId);
+    const stopTasks = tasksStore.getState().start(userId);
+    void aiSettingsStore.getState().load(userId);
+    return () => {
+      assistantStore.getState().reset();
+      aiSettingsStore.getState().close();
+      stopTasks();
+    };
   }, [userId]);
 
   return (
@@ -43,6 +49,8 @@ export default function AppLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="task/new" options={{ title: 'New task' }} />
         <Stack.Screen name="task/[id]" options={{ title: 'Edit task' }} />
+        <Stack.Screen name="profile" options={{ title: 'Profile' }} />
+        <Stack.Screen name="assistant-setup" options={{ title: 'AI keys' }} />
       </Stack>
 
       <Snackbar
