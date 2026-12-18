@@ -4,7 +4,7 @@ import { IconButton } from 'react-native-paper';
 import { useAppTheme } from '@/core/theme/theme';
 
 export const unstable_settings = {
-  initialRouteName: 'index',
+  anchor: 'index',
 };
 
 export default function AppLayout() {
